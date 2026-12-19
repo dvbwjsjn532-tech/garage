@@ -504,11 +504,11 @@ function blueVoltageForDisplay(x){
  }
  return now<cache.expires?{...x,panel:{...p,voltage:cache.value}}:x;
 }
-// Older heater 2 firmware already publishes rawPhase. Decode it for display only.
-function displayStatus(index,x){
- if(index===1)x=blueVoltageForDisplay(x);
+// Older heater 2 firmware reports the confirmed phase word without a decoded state.
+function normalizeBluePhase(x){
  const p=x.panel;
- if(index!==1 || !p?.wireValid || p.state!=null || !Number.isInteger(p.rawPhase))return x;
+ if(!p?.wireValid || !Number.isInteger(p.agoS) || p.agoS<0 || p.agoS>=3 ||
+    (p.state!=null && p.state!==-1) || !Number.isInteger(p.rawPhase))return x;
  let state;
  switch(p.rawPhase){
   case 0x0201: case 0x0401: case 0x0501: case 0x0701:
@@ -525,8 +525,14 @@ function displayStatus(index,x){
   default:return x;
  }
  const name={1:"розжиг",3:"работает",4:"продувка (CLEAR)",5:"выключен"}[state];
- return {...x,panel:{...p,state,stateName:name},heater:{...x.heater,known:true,on:state===1||state===3,wireState:name}};
+ let target=x.target;
+ if(state===3 && target?.on && (target.state==="жду подтверждённого рабочего режима" ||
+    target.state?.startsWith("фен выключен"))){
+  target={...target,state:"Фен работает. Для регулировки ступени обновите прошивку ESP 2",etaMin:null};
+ }
+ return {...x,panel:{...p,state,stateName:name},heater:{...x.heater,known:true,on:state===1||state===3,wireState:name},target};
 }
+function displayStatus(index,x){return index===1?blueVoltageForDisplay(x):x}
 function renderStatus(x){
  S.status=x;x=displayStatus(selected,x);$("#temp").textContent=val(x.t);paintTrend(x.t);paintPressForecast(x.p);$("#hum").textContent=val(x.h);paintDew(x.t,x.h);$("#pres").textContent=val(presConv(x.p));$("#presU").textContent=presUnitName();
  $("#tempState").textContent=!available(selected)?"Нет данных с платы":x.roomSource==="heater1"?"датчик Фена 1":x.sensors&1?"датчик подключён":"нет датчика";$("#clock").textContent=x.time&&x.time.valid?x.time.local:"—";
@@ -958,14 +964,12 @@ function freshPanel(x,index){
  return p&&p.agoS!=null&&p.agoS<=15&&(index===0||p.wireValid)?p:null;
 }
 const extraPanelReadings=[
- ["pumpHz","Насос"," Гц"],
  ["panelT","Темп. у панели"," °C"],
  ["setpoint","Уставка",""]
 ];
 function renderPanels(x,other,index){
  const p=freshPanel(x,index),peer=freshPanel(other,1-index);
- const showSecondPump=(index===1?x:other).heaterId===2;
- const extra=extraPanelReadings.filter(([key])=>(key==="pumpHz"&&showSecondPump)||p?.[key]!=null||peer?.[key]!=null);
+ const extra=extraPanelReadings.filter(([key])=>p?.[key]!=null||peer?.[key]!=null);
  $("#pnl").parentElement.style.setProperty("--reading-rows",Math.ceil((6+extra.length)/2));
  renderPanel($("#pnl"),p??(x.heaterId===2?{}:null),x.heater?.targetMode,extra,p?fuelPerDeg():"—");
  renderPanel($("#other-panel"),peer??(other.heaterId===2?{}:null),other.heater?.targetMode,extra,"—");
@@ -985,10 +989,7 @@ function renderPanel(e,p,targetMode,extra,consumption){
   cell("Уровень мощности",p.level??"—"),
   cell("Расход на градус",consumption)
  ];
- for(const [key,label,unit] of extra){
-  const value=p[key];
-  fields.push(cell(label,key==="pumpHz"&&Number.isFinite(value)?f2(value,2)+unit:reading(value,unit)));
- }
+ for(const [key,label,unit] of extra)fields.push(cell(label,reading(p[key],unit)));
  e.innerHTML='<div class="label">По проводу панели · реальное состояние</div>'+
   '<div class="pstate">'+esc(p.stateName||"—")+'</div><div class="pgrid">'+fields.join("")+'</div>'+
   (p.error?'<div class="perr">Код ошибки фена: '+esc(p.error)+'</div>':"");
@@ -1105,7 +1106,8 @@ function renderFuel(x,other){
  $("#fsess").textContent=f2(f.sessionL,2);
  $("#ftoday").textContent=f2(f.todayL,2);
  $("#ftotal").textContent=f.totalL==null?"":"всего "+f2(f.totalL,1)+" л";
- $("#fpump").textContent=f.pumpHz==null?"нет данных насоса":f.pumpHz>0?"насос "+f2(f.pumpHz,2)+" Гц":"насос стоит";
+ const hz=f.pumpHz??freshPanel(x,selected)?.pumpHz;
+ $("#fpump").textContent=!Number.isFinite(hz)?"нет данных насоса":hz>0?"насос "+f2(hz,2)+" Гц":"насос стоит";
 
 }
 async function refill(){
@@ -1402,7 +1404,7 @@ function acceptStatus(index,data){
  // Старые ESP могут сообщать прежнюю ёмкость бака.
  data.fuel.tankL=tankLitres[index];
  if(data.fuel.leftL>tankLitres[index])data.fuel.leftL=tankLitres[index];
- d.status=data;d.seen=Date.now();d.online=true;
+ d.status=index===1?normalizeBluePhase(data):data;d.seen=Date.now();d.online=true;
  if(index===0)observeFirstFuel(data,d.seen);
  if(first && index===selected)history();
  if(!d.config&&!d.loading)loadConfig(index);
@@ -1722,10 +1724,14 @@ async function sendPair(command,selectedIndex=homeHeater()){
  const panels=indices.map(pairPanel);
  if(link){
   if(pairAction||pairEnabled)return;
-  if(!panels.every(p=>freshMode(p)&&(p.state===5||running(p.state)))){
-   const reason=panels.some(p=>p.state===4)?"Дождитесь завершения продувки":"Для синхронизации нужны состояние и ступень обоих фенов";
-   toast(reason);
-   return;
+  for(const [i,p] of panels.entries()){
+   let reason;
+   if(!available(i))reason="нет связи с ESP";
+   else if(!p.wireValid)reason="нет свежего ответа по проводу";
+   else if(p.state===4)reason="дождитесь завершения продувки";
+   else if(p.state!==5&&!running(p.state))reason="плата не подтвердила состояние";
+   else if(!freshMode(p))reason="нет свежей ступени P-01…P-10";
+   if(reason){toast("Фен "+(i+1)+" — "+reason);return}
   }
   pairEnabled=true;
  }else if(!pairEnabled||!pairReady(command,selectedIndex))return;
