@@ -471,8 +471,42 @@ function renderHeaterMessage(x,title,last,run,index){
  last.title=message;
  run.textContent=h.on&&h.runS!=null?"Работает "+Math.floor(h.runS/60)+" мин":"";
 }
+// Installed heater 2 firmware exposes its last SM reply through the panel endpoint.
+function readBlueVoltage(d){
+ if(!d || !Number.isInteger(d.frames) || d.frames<=0 ||
+    !Number.isInteger(d.lastByteAgoS) || d.lastByteAgoS<0 || d.lastByteAgoS>=3 ||
+    typeof d.hex!=="string" || !/^(?:[0-9a-f]{2} ){31}[0-9a-f]{2}$/i.test(d.hex))return null;
+ const b=d.hex.split(" ").map(x=>parseInt(x,16));
+ if(b[0]!==83||b[1]!==77||b[30]!==13||b[31]!==10||
+    (b.slice(0,29).reduce((a,v)=>a+v,0)&255)!==b[29])return null;
+ return (b[10]*256+b[11])/100;
+}
+function newVoltageCache(){return {frame:0,expires:0,next:0,pending:false,value:null}}
+let blueVoltage=newVoltageCache();
+function blueVoltageForDisplay(x){
+ const p=x.panel;
+ if(!p?.wireValid || Number.isFinite(p.voltage))return x;
+ const visible=($("#display").classList.contains("active")&&(displayHeater===1||pairEnabled))||
+  ($("#home").classList.contains("active")&&(selected===1||pairEnabled));
+ if(!visible)return x;
+ const cache=blueVoltage,now=Date.now();
+ if(!cache.pending && now>=cache.next){
+  cache.pending=true;cache.next=now+1800;
+  deviceApi(1,"/api/panel").then(d=>{
+   if(blueVoltage!==cache || !view(1).panel?.wireValid)return;
+   const volts=readBlueVoltage(d);
+   if(volts===null){cache.expires=0;return}
+   if(d.frames===cache.frame)return;
+   cache.frame=d.frames;cache.value=volts;
+   cache.expires=now+3000-d.lastByteAgoS*1000;
+   repaint();
+  }).catch(()=>{}).finally(()=>{cache.pending=false});
+ }
+ return now<cache.expires?{...x,panel:{...p,voltage:cache.value}}:x;
+}
 // Older heater 2 firmware already publishes rawPhase. Decode it for display only.
 function displayStatus(index,x){
+ if(index===1)x=blueVoltageForDisplay(x);
  const p=x.panel;
  if(index!==1 || !p?.wireValid || p.state!=null || !Number.isInteger(p.rawPhase))return x;
  let state;
@@ -1183,9 +1217,9 @@ function renderLcd(x,index){
  field("lcd").classList.toggle("off",live&&st===5);
  field("lsig").classList.toggle("on",live);field("lsrc").textContent=live?"ПРОВОД":"НЕТ СВЯЗИ";
  field("lnolink").style.display=live?"none":"block";
- let v=live&&typeof p.voltage==="number"?p.voltage:null;
- field("lvolt").textContent=v?v.toFixed(1)+" V":index===1?"—":"--.- V";
- field("lbatf").setAttribute("width",v?Math.max(1,Math.min(12,(v-11)/(13-11)*12)):0);
+ let v=live&&Number.isFinite(p.voltage)?p.voltage:null;
+ field("lvolt").textContent=v!==null?v.toFixed(1)+" V":index===1?"—":"--.- V";
+ field("lbatf").setAttribute("width",v!==null?Math.max(1,Math.min(12,(v-11)/(13-11)*12)):0);
  let ls=field("lstate"),txt=index===1?"—":"- - -",cls="";
  if(live){if(st===1){txt="РОЗЖИГ";cls="ign"}else if(st===3){txt="РАБОТА"}else if(st===4){txt="CLEAR";cls="clear"}else if(st===5){txt="OFF";cls="offs"}}
  ls.textContent=txt;ls.className="lstate "+cls;
@@ -1363,6 +1397,8 @@ function acceptStatus(index,data){
  if(!data || !data.heater || !data.panel || !data.fuel || (data.heaterId??1)!==index+1)return false;
  const d=devices[index];
  const first=!d.status;
+ if(index===1 && (!data.panel.wireValid || first || d.status.cloud?.session!==data.cloud?.session ||
+    data.panel.frames<d.status.panel.frames))blueVoltage=newVoltageCache();
  // Старые ESP могут сообщать прежнюю ёмкость бака.
  data.fuel.tankL=tankLitres[index];
  if(data.fuel.leftL>tankLitres[index])data.fuel.leftL=tankLitres[index];
@@ -1374,7 +1410,7 @@ function acceptStatus(index,data){
  return true;
 }
 function invalidate(index){
- if(index===1)++blueLevelGeneration;
+ if(index===1){++blueLevelGeneration;blueVoltage=newVoltageCache()}
  if(index===0)firstRateWindow=null;
  if(pairAction){
   cancelPairAction();
