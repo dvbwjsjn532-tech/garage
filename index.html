@@ -7,9 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Гараж">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Тепло</title>
+<title>Тепло · два фена</title>
 <style>
 :root{--bg:#101214;--card:#191c20;--card2:#20242a;--line:#2b3037;--txt:#f5f6f7;--muted:#9299a3;--orange:#ff8a32;--green:#45d483;--red:#ff6570;--blue:#74a9ff}
+html{scrollbar-gutter:stable}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"SF Pro Display",Arial,sans-serif;letter-spacing:.01em}
 button,input,select{font:inherit}button{border:0;color:var(--txt);cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.4;cursor:default}
 .app{max-width:650px;margin:auto;padding:env(safe-area-inset-top) 16px calc(92px + env(safe-area-inset-bottom))}
@@ -23,6 +24,16 @@ header{display:flex;align-items:center;justify-content:space-between;padding:19p
 .topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.title{font-size:18px;font-weight:700}
 .status{display:flex;align-items:center;gap:8px;color:var(--green);font-weight:650}.status.off{color:var(--muted)}.status.unknown{color:var(--orange)}.dot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
 .heater{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}.heater strong{font-size:25px;display:block}.heater p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.heater > div:first-child{flex:1;min-inline-size:0}
+.heater-slot{display:grid}.heater-slot>*{grid-area:1/1;min-width:0}
+.layout-copy,.display-feedback[inert]{visibility:hidden}
+.heater-messages>.heater>div:first-child{align-self:flex-start}
+[data-heater]{inline-size:4.8em;white-space:nowrap}
+#ftotal{min-height:1lh}
+#display.page{animation:none}
+.heater-messages{display:grid}.heater-messages > .heater{grid-area:1/1}.heater-messages [aria-hidden="true"]{visibility:hidden}
+.heater-messages p{line-height:1.3;min-block-size:2.6em;overflow-wrap:anywhere}
+
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn{min-height:56px;border-radius:15px;background:var(--card2);font-weight:700;transition:transform .12s,background .2s}.btn:active{transform:scale(.97)}.btn.primary{background:var(--orange);color:#1c120b}.btn.green{background:var(--green);color:#091a10}.btn.outline{border:1px solid var(--line);background:transparent}.btn.wide{width:100%;margin-top:12px}.holdbtn{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}.tap{cursor:pointer}.wx{position:fixed;inset:0;z-index:25;background:rgba(5,7,9,.85);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}.wx.open{display:flex}.wxbox{position:relative;width:min(92vw,380px);background:linear-gradient(180deg,#26384a,#1a2330);border:1px solid #2f4257;border-radius:24px;padding:14px}#wxSvg{width:100%;height:auto;display:block}.holdtxt{position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.7)}.holdbtn .small{color:inherit;opacity:.7}.liquid{position:absolute;left:0;right:0;bottom:0;height:var(--p,0%);background:linear-gradient(180deg,#f0802e,#b9501a);opacity:0;transition:height .12s linear,opacity .3s}.holdbtn.filling .liquid{opacity:1}.liquid::before,.liquid::after{content:"";position:absolute;left:-40px;right:-40px;top:-9px;height:12px;background-repeat:repeat-x;background-size:40px 12px}.liquid::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 12%27%3E%3Cpath d=%27M0 6 Q10 0 20 6 T40 6 V12 H0Z%27 fill=%27%23f0802e%27/%3E%3C/svg%3E");animation:wave 1.1s linear infinite}.liquid::after{top:-6px;opacity:.55;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 12%27%3E%3Cpath d=%27M0 6 Q10 12 20 6 T40 6 V12 H0Z%27 fill=%27%23ffa050%27/%3E%3C/svg%3E");animation:wave2 1.7s linear infinite}@keyframes wave{to{transform:translateX(40px)}}@keyframes wave2{to{transform:translateX(-40px)}}.power{display:grid;grid-template-columns:1fr 1fr;gap:9px}.power .btn{font-size:16px}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.quick .btn{min-height:56px;font-size:18px;touch-action:manipulation}.btn.hit{background:var(--orange);color:#1c120b;transform:scale(.96)}
 .progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:13px 0 3px}.progress i{display:block;height:100%;background:var(--orange);width:0;transition:width .2s}
@@ -46,11 +57,16 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
 .field{margin:13px 0}.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}.field input,.field select{width:100%;height:48px;border:1px solid var(--line);border-radius:13px;background:var(--card2);color:var(--txt);padding:0 13px;outline:none}.field input:focus,.field select:focus{border-color:var(--orange)}
 .switchrow{display:flex;justify-content:space-between;align-items:center;font-weight:650}.switch{width:52px;height:31px;border-radius:20px;background:var(--line);padding:3px;transition:.2s}.switch i{display:block;width:25px;height:25px;border-radius:50%;background:#aaa;transition:.2s}.switch.on{background:var(--orange)}.switch.on i{transform:translateX(21px);background:#fff}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sectiontitle{font-size:17px;font-weight:750;margin:22px 2px 10px}.delbtn{min-height:44px;margin-top:10px;font-size:14px}.timer{border-top:1px solid var(--line);padding:14px 0}.timer:first-of-type{border-top:0}.timerhead{display:flex;align-items:center;gap:10px}.timerhead input[type=time]{flex:1}.timer select{flex:1}.days{display:flex;gap:5px;margin-top:10px}.day{width:38px;height:38px;border-radius:10px;background:var(--card2);color:var(--muted);font-size:12px}.day.on{background:var(--orange);color:#21150d;font-weight:700}
-.ntfrow{margin:14px 0 !important}.thrval{max-width:110px}.tgtst{font-weight:650;margin:4px 0 10px}.tgtst.on{color:var(--orange)}.thrrow{display:flex;align-items:center;gap:12px;margin:6px 0 16px}.thrrow .field{margin:0}.thrrow .switch{flex:none;margin:0}.thrrow .small{white-space:nowrap}.thrlabel{margin-top:14px}.diag .switchrow{padding:2px 0}.diag{margin:0 0 12px}.diag>summary{list-style:none;cursor:pointer}.diag>summary::-webkit-details-marker{display:none}.diag[open]>summary{margin-bottom:0}
+.ntfrow{margin:14px 0 !important}.thrval{max-width:110px}[data-heat-team]{white-space:nowrap}.tgtst{white-space:pre-line;font-weight:650;margin:4px 0 10px}.tgtst.on{color:var(--orange)}.thrrow{display:flex;align-items:center;gap:12px;margin:6px 0 16px}.thrrow .field{margin:0}.thrrow .switch{flex:none;margin:0}.thrrow .small{white-space:nowrap}.thrlabel{margin-top:14px}.diag .switchrow{padding:2px 0}.diag{margin:0 0 12px}.diag>summary{list-style:none;cursor:pointer}.diag>summary::-webkit-details-marker{display:none}.diag[open]>summary{margin-bottom:0}
 .learnrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--line)}.learnrow:last-child{border:0}.learnrow code{display:block;color:var(--muted);font-size:11px;margin-top:4px}.learnbtn{min-height:48px;padding:0 14px;border-radius:12px;background:var(--card2)}.learnbtn.wait{background:var(--orange);color:#1b120c}.toast{position:fixed;z-index:20;left:18px;right:18px;bottom:88px;background:#f4f5f6;color:#131517;padding:14px 16px;border-radius:14px;font-weight:650;transform:translateY(20px);opacity:0;pointer-events:none;transition:.22s}.toast.show{transform:none;opacity:1}.offline{background:#2a2020;border:1px solid #533238;color:#ffb4b9;border-radius:14px;padding:12px;margin-bottom:12px;display:none}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.txline{display:none;color:var(--orange);font-size:12px}.empty{text-align:center;padding:35px 10px;color:var(--muted)}
-.pnl{display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.pstate{font-size:20px;font-weight:750;margin:4px 0 2px}.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}.pgrid div{color:var(--muted);font-size:12px}.pgrid b{display:block;color:var(--txt);font-size:18px;font-weight:700}.perr{color:var(--red);font-weight:700;margin-top:10px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all}.logbox{max-height:340px;overflow:auto}.drow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.drow:last-child{border:0}.drow span:last-child{color:var(--txt);text-align:right}
-.lcd{position:relative;border-radius:28px;padding:18px 18px 16px;background:radial-gradient(120% 90% at 50% 0%,#14202a 0%,#0b0f14 70%);border:1px solid #1e2a35;box-shadow:inset 0 0 40px rgba(0,180,255,.06),0 10px 30px rgba(0,0,0,.4);overflow:hidden}
-.lcd:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px)}
+.pnl{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.pstate{font-size:20px;font-weight:750;margin:4px 0 2px}.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:10px}.pgrid div{color:var(--muted);font-size:12px}.pgrid b{display:block;color:var(--txt);font-size:18px;font-weight:700}.perr{color:var(--red);font-weight:700;margin-top:10px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all}.logbox{max-height:340px;overflow:auto}.drow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.drow:last-child{border:0}.drow span:last-child{color:var(--txt);text-align:right}
+@supports (grid-template-rows:subgrid){
+ .panel-slot>.pnl{display:grid;grid-row:1 / span calc(var(--reading-rows,3) + 3);grid-template-rows:subgrid}
+ .panel-slot .pstate{margin-bottom:0}
+ .panel-slot .pgrid{grid-row:3 / span var(--reading-rows,3);grid-template-rows:subgrid}
+}
+.lcd,.lcd-stack.linked{position:relative;border-radius:28px;padding:18px 18px 16px;background:radial-gradient(120% 90% at 50% 0%,#14202a 0%,#0b0f14 70%);border:1px solid #1e2a35;box-shadow:inset 0 0 40px rgba(0,180,255,.06),0 10px 30px rgba(0,0,0,.4);overflow:hidden}
+.lcd:after,.lcd-stack.linked:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px)}
 .lcd.off{filter:saturate(.25) brightness(.8)}
 .lcdtop{display:flex;justify-content:space-between;align-items:center;font:600 12px ui-monospace,Menlo,monospace;color:#6fd3ff;letter-spacing:.08em}
 .lcdtop .ic{display:flex;align-items:center;gap:6px}.lcdtop svg{width:18px;height:18px}
@@ -91,9 +107,62 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
 @media (prefers-reduced-motion:reduce){.fan,.flame,.air,.lstate,.plug{animation:none!important}}
 .rsetup{position:fixed;inset:0;z-index:30;background:rgba(5,7,9,.85);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
 .rbox{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
-.remoteonly{display:none}.remote .remoteonly{display:block}.remote .localonly{display:none!important}
+.remoteonly{display:none}.remote .remoteonly{display:block}.remote .localonly{display:none!important} [hidden]{display:none!important}
 .pbanner{display:none;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(255,80,90,.12);border:1px solid rgba(255,90,100,.45);color:#ffb3b8;font-size:14px;line-height:1.35}
 .pbanner b{color:#ff7a84}.lcd .pbanner{margin:10px 0 4px;text-align:center}
+@media(max-width:420px){.tabs{gap:2px;padding-inline:4px}.tab{min-width:0;padding-inline:1px}}
+.lcd-stack{position:relative}.lcd-stack.show-second>#lcd{visibility:hidden}.lcd-stack:not(.show-second)>.second-lcd{visibility:hidden}
+
+/* Both tabs use the original LCD, illustration and control row. */
+#display .lcd-stack{display:grid}
+#display .lcd-stack>.lcd{grid-area:1/1}
+#display{margin-inline:auto}
+/* One LCD face, with a sensor column for each heater. */
+.lcd-name{display:none}
+#display .lcd-stack.linked{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;padding:16px 14px;min-height:var(--single-lcd-height,0px)}
+#display .lcd-stack.linked>.lcd{display:contents;visibility:visible;--column:1}
+#display .lcd-stack.linked>.second-lcd{--column:2}
+.linked>.lcd:after{content:none}
+.linked>.lcd>*{grid-column:var(--column);min-width:0}
+.linked .lcd-name{display:block;grid-row:1;text-align:center;color:var(--txt);font-weight:750;margin-bottom:7px}
+.linked .lcdtop{grid-row:2;flex-wrap:wrap;justify-content:center;gap:3px 9px;font-size:10px;letter-spacing:.02em}
+.linked .lcdtop .ic,.linked .bat{gap:3px}
+.linked .lcdtop svg{width:14px;height:14px}
+.linked .lstate{grid-row:3;font-size:13px;letter-spacing:.14em}
+#display:not(.active)+.display-feedback{display:none}
+.display-feedback{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.pbanner.stop-note{color:var(--muted);background:var(--card2);border-color:var(--line)}
+.lcd-alerts:not(:has(.pbanner:not(:empty))){display:none}
+.linked .lcd-alerts{grid-row:4}.linked .lcd-alerts .layout-copy{display:none!important}
+.linked .pbanner{font-size:12px;padding:6px}
+.linked .segbig{grid-row:5;font-size:clamp(30px,10vw,58px)}
+.linked .segbig small{font-size:.4em;margin-left:2px}
+.linked .seglbl{grid-row:6;align-self:start;font-size:10px;letter-spacing:.06em}
+.linked .heat{grid-row:7;margin:8px 0 2px}
+.linked .bars{grid-row:8;gap:3px;height:20px;margin:4px 0}
+.linked .bars i{width:9px}
+.linked .lcd-readings{grid-row:9}
+.linked .lcd-fuel{grid-row:10}
+.lcd-fuel{grid-template-columns:1fr 1fr}
+.linked .lrow{grid-template-columns:minmax(0,1fr);gap:4px}
+.linked .lcell{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-direction:row-reverse;border-radius:10px;padding:6px 7px}
+.linked .lcell b{font-size:clamp(15px,3.8vw,19px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.linked .lcell span{text-align:left;letter-spacing:.03em;line-height:1.15}
+.lcd-tank .tank-time{display:none;margin-top:3px;color:#a6b6c5;font-size:11px;line-height:1.25;font-variant-numeric:tabular-nums}
+.linked .lcd-tank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
+.linked .lcd-tank b{grid-area:1/2;text-align:right}
+.linked .lcd-tank span{grid-area:1/1}
+.lcd-pump:not([hidden]){display:block;color:#a6b6c5;font-size:11px;font-variant-numeric:tabular-nums}
+.linked .second-lcd .lcd-fuel>.lcell:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
+.linked .second-lcd .lcd-fuel>.lcell:first-child b{grid-area:1/2}
+.linked .second-lcd .lcd-fuel>.lcell:first-child span{grid-area:1/1}
+.linked .lcd-pump{grid-column:1/-1;text-align:left}
+.linked .lcd-tank .tank-time{display:block;grid-area:2/1/3/3;text-align:left;margin:0}
+.linked .nolink{grid-row:11;align-self:start;font-size:10px;letter-spacing:.04em}
+
+.bars .power-placeholder,.bars.power-unknown i{display:none}
+.bars.power-unknown .power-placeholder{display:block;align-self:center;color:var(--muted)}
+.heater-settings .card{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -108,61 +177,133 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
   <div class="metric"><div class="label">Давление <span id="presIcon"></span></div><b id="pres" class="tap" onclick="openWx()">—</b><span id="presU">гПа</span><small id="presForecast"></small></div>
   <div class="metric"><div class="label">Связь</div><b id="rssi">—</b><span></span><small id="wifi">локальная сеть</small></div>
  </div></section>
- <section class="card"><div class="topline"><div class="title">Дизельный фен</div><div id="state" class="status unknown"><i class="dot"></i><span>Неизвестно</span></div></div>
-  <div class="heater"><div><strong id="stateBig">Состояние неизвестно</strong><p id="last">Нет отправленных команд</p></div><div id="run" class="small"></div></div>
-  <div class="pbanner" id="pbanner"></div>
+ <section class="card"><div class="topline"><div class="title">Дизельный фен</div>
+  <div class="seg" role="group" aria-label="Выбор отопителя"><button class="active" type="button" data-heater="0" aria-pressed="true">Фен 1</button><button type="button" data-heater="1" aria-pressed="false">Фен 2</button></div>
+ </div><div class="topline"><span class="small" id="heater-channel">Радио · 433 МГц</span><div id="state" class="status unknown"><i class="dot"></i><span>Неизвестно</span></div></div>
+  <div class="heater-messages">
+   <div class="heater"><div><strong id="stateBig">Состояние неизвестно</strong><p id="last">Нет отправленных команд</p></div><div id="run" class="small"></div></div>
+   <div class="heater" aria-hidden="true"><div><strong id="otherState"></strong><p id="otherLast"></p></div><div id="otherRun" class="small"></div></div>
+  </div>
+  <div class="heater-slot"><div class="pbanner" id="pbanner"></div><div class="pbanner layout-copy" id="other-protection" aria-hidden="true"></div></div>
   <div class="power"><button id="on" class="btn green" onclick="cmd('on')">Включить</button><button id="off" class="btn outline" onclick="cmd('off')">Выключить</button></div>
-  <div class="quick"><button class="btn" onclick="cmd('down',this)">−&nbsp; Меньше</button><button class="btn" onclick="cmd('up',this)">+&nbsp; Больше</button></div>
+  <div class="quick"><button id="home-down" class="btn" onclick="cmd('down',this)">−&nbsp; Меньше</button><button id="home-up" class="btn" onclick="cmd('up',this)">+&nbsp; Больше</button></div>
   <div id="tx" class="txline"><div class="progress"><i></i></div><span>Передача команды…</span></div>
-  <div id="pnl" class="pnl"></div>
+  <div class="heater-slot panel-slot"><div id="pnl" class="pnl" hidden></div><div id="other-panel" class="pnl layout-copy" aria-hidden="true" hidden></div></div>
  </section>
  <section class="card"><div class="topline"><div class="title">Топливо</div><div class="small" id="fpump"></div></div>
   <div class="metrics">
    <div class="metric"><div class="label">Расход сейчас</div><b id="flph">—</b><span>л/ч</span></div>
-   <div class="metric"><div class="label">В баке</div><b id="fleft">—</b><span>л</span><small id="fhours"></small></div>
+   <div class="metric"><div class="label">В баке</div><b id="fleft">—</b><span>л</span><div class="heater-slot"><small id="fhours"></small><small id="other-hours" class="layout-copy" aria-hidden="true"></small></div></div>
    <div class="metric"><div class="label">За запуск</div><b id="fsess">—</b><span>л</span></div>
    <div class="metric"><div class="label">Сегодня</div><b id="ftoday">—</b><span>л</span><small id="ftotal"></small></div>
   </div>
   <button class="btn wide holdbtn" id="refillBtn"><i class="liquid"></i><span class="holdtxt">Залил полный бак</span></button>
  </section>
- <section class="card"><div class="topline"><div class="title">Поддерживать температуру</div><button id="tgtOn" class="switch" onclick="this.classList.toggle('on');S.tgtTouch=Date.now()"><i></i></button></div>
-  <div class="thrrow"><div class="field thrval"><input id="tgtT" type="number" step="0.5" min="5" max="30" oninput="S.tgtTouch=Date.now()"></div><span class="small">°C — цель</span></div>
-  <div id="tgtSt" class="tgtst">Выключено</div>
-  <div class="small">Фен греет на полной мощности, у цели снижает мощность и держит температуру. Термостат и «не замерзать» на это время не работают. Кнопка «Выключить» отменяет режим.</div>
+ <section class="card" aria-label="Поддержание температуры">
+  <div class="topline"><div class="title">Поддерживать температуру</div>
+   <button id="tgtOn" class="switch" type="button" aria-label="Поддерживать температуру" aria-pressed="false" onclick="toggleTarget()"><i></i></button>
+  </div>
+  <div class="thrrow"><div class="field thrval"><input id="tgtT" aria-label="Целевая температура, °C" type="number" step="0.5" min="5" max="30" onchange="setTarget(this)"></div><span class="small">°C — цель</span></div>
+  <div class="switchrow"><span class="small">Кто поддерживает температуру</span>
+   <div class="seg" role="group" aria-label="Фены в режиме поддержания">
+    <button type="button" data-heat-team="1" aria-pressed="false">Фен 1</button>
+    <button type="button" data-heat-team="2" aria-pressed="false">Фен 2</button>
+    <button type="button" data-heat-team="both" aria-pressed="true" class="active">Оба</button>
+   </div>
+  </div>
+  <div class="tgtst" id="tgtSt" role="status">Поддержание выключено</div>
+  <p class="small" id="heat-team"></p>
+  <p class="small">Во время нагрева плата регулирует мощность по целевой температуре. Пуск — вручную, по таймеру или по условию из «Правил». Если включён термостат, он запускает и выключает фен по своим порогам. Ручное выключение отключает поддержание у этого фена.</p>
  </section>
  <section class="card"><div class="charthead"><div class="title">История</div><div class="seg"><button data-hours="1" class="active">1 ч</button><button data-hours="6">6 ч</button><button data-hours="24">24 ч</button></div></div><canvas id="chart" onclick="openStats()"></canvas><div class="legend"><span><b></b>Температура</span><span><b class="blue"></b>Влажность</span></div><button class="more" onclick="openStats()">Подробная статистика ›</button></section>
+ <section class="card" id="group-controls">
+  <div class="topline"><div class="title">Синхронная работа</div>
+   <button id="pair-toggle" class="switch" type="button" aria-label="Синхронная работа" aria-pressed="false"><i></i></button>
+  </div>
+ </section>
 </main>
 
 <main id="rules" class="page">
+ <section class="card heater-settings" data-rules="0"><div class="title" role="heading" aria-level="2">Правила Фена 1</div>
  <div class="sectiontitle">Термостат</div><section class="card">
-  <div class="switchrow">Автоматическое управление <button id="thermo" class="switch" onclick="toggleThermo()"><i></i></button></div>
-  <div class="grid2"><div class="field"><label>Включить при ≤ °C</label><input id="onBelow" type="number" step=".1"></div><div class="field"><label>Выключить при ≥ °C</label><input id="offAbove" type="number" step=".1"></div></div>
-  <div class="field"><label>Пауза между командами, минут</label><input id="dwellMin" type="number" min="0"></div>
+  <div class="switchrow">Автоматическое управление <button id="thermo-0" data-rule="thermo" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="grid2"><div class="field"><label for="onBelow-0">Включить при ≤ °C</label><input id="onBelow-0" data-rule="onBelow" type="number" step=".1"></div><div class="field"><label for="offAbove-0">Выключить при ≥ °C</label><input id="offAbove-0" data-rule="offAbove" type="number" step=".1"></div></div>
+  <div class="field"><label for="dwellMin-0">Пауза между командами, минут</label><input id="dwellMin-0" data-rule="dwellMin" type="number" min="0"></div>
  </section>
  <div class="sectiontitle">Защита</div><section class="card">
-  <div class="switchrow">Защита от перегрева <button id="safeOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
-  <div class="field"><label>Аварийно выключить при, °C</label><input id="safeMax" type="number" step=".1"></div>
-  <div class="switchrow">Не замерзать <button id="frostOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
-  <div class="field"><label>Держать гараж не ниже, °C (работает, когда термостат выключен)</label><input id="frostT" type="number" step=".5"></div>
-  <div class="switchrow">Ограничить время работы <button id="maxRunOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
-  <div class="field"><label>Выключить через, минут работы</label><input id="maxRunMin" type="number" min="1"></div>
-  <div class="small" id="maxRunLeft"></div>
+  <div class="switchrow">Защита от перегрева <button id="safeOn-0" data-rule="safeOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="safeMax-0">Аварийно выключить при, °C</label><input id="safeMax-0" data-rule="safeMax" type="number" step=".1"></div>
+  <div class="switchrow">Не замерзать <button id="frostOn-0" data-rule="frostOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="frostT-0">Держать гараж не ниже, °C (работает, когда термостат выключен)</label><input id="frostT-0" data-rule="frostT" type="number" step=".5"></div>
+  <div class="switchrow">Ограничить время работы <button id="maxRunOn-0" data-rule="maxRunOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="maxRunMin-0">Выключить через, минут работы</label><input id="maxRunMin-0" data-rule="maxRunMin" type="number" min="1"></div>
+  <div class="small" id="maxRunLeft-0"></div>
  </section>
- <div class="sectiontitle">Таймеры</div><section class="card" id="timers"><div class="small">Нет связи с платой: таймеры не загружены</div></section>
+ <div class="sectiontitle">Таймеры</div><section class="card" id="timers-0"><div class="small">Нет связи с платой: таймеры не загружены</div></section>
+ </section>
+ <section class="card heater-settings" data-rules="1"><div class="title" role="heading" aria-level="2">Правила Фена 2</div>
+ <div class="sectiontitle">Термостат</div><section class="card">
+  <div class="switchrow">Автоматическое управление <button id="thermo-1" data-rule="thermo" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="grid2"><div class="field"><label for="onBelow-1">Включить при ≤ °C</label><input id="onBelow-1" data-rule="onBelow" type="number" step=".1"></div><div class="field"><label for="offAbove-1">Выключить при ≥ °C</label><input id="offAbove-1" data-rule="offAbove" type="number" step=".1"></div></div>
+  <div class="field"><label for="dwellMin-1">Пауза между командами, минут</label><input id="dwellMin-1" data-rule="dwellMin" type="number" min="0"></div>
+ </section>
+ <div class="sectiontitle">Защита</div><section class="card">
+  <div class="switchrow">Защита от перегрева <button id="safeOn-1" data-rule="safeOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="safeMax-1">Аварийно выключить при, °C</label><input id="safeMax-1" data-rule="safeMax" type="number" step=".1"></div>
+  <div class="switchrow">Не замерзать <button id="frostOn-1" data-rule="frostOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="frostT-1">Держать гараж не ниже, °C (работает, когда термостат выключен)</label><input id="frostT-1" data-rule="frostT" type="number" step=".5"></div>
+  <div class="switchrow">Ограничить время работы <button id="maxRunOn-1" data-rule="maxRunOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
+  <div class="field"><label for="maxRunMin-1">Выключить через, минут работы</label><input id="maxRunMin-1" data-rule="maxRunMin" type="number" min="1"></div>
+  <div class="small" id="maxRunLeft-1"></div>
+ </section>
+ <div class="sectiontitle">Таймеры</div><section class="card" id="timers-1"><div class="small">Нет связи с платой: таймеры не загружены</div></section>
+ </section>
 </main>
 
 <main id="settings" class="page">
+ <section class="card heater-settings" id="heater-settings-0"><div class="title" role="heading" aria-level="2">Настройки Фена 1</div>
  <div class="sectiontitle">Топливо</div><section class="card">
-  <div class="field"><label>Сейчас в баке, л (если бак не полный)</label><input id="fsetleft" type="number" step="0.1" min="0"></div>
-  <button class="btn wide" onclick="setLeft()">Задать остаток</button>
+  <div class="small" id="ftank-current-0">Объём бака: 4 л</div>
+  <div class="field"><label for="fsetleft-0">Сейчас в баке, л (если бак не полный)</label><input id="fsetleft-0" type="number" step="0.1" min="0" max="4"></div>
+  <button class="btn wide" onclick="setLeft(0)">Задать остаток</button>
  </section>
+ <div class="sectiontitle">Система</div><section class="card small" id="system-0">Загрузка…</section>
+ <a href="/update" class="btn wide localonly" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--txt)">Обновить прошивку Фена 1 по Wi-Fi</a>
+ <div class="sectiontitle">Радиоканал · Фен 1</div><section class="card">
+  <div class="field"><label>Удержание ON/OFF, мс</label><input id="holdMs" type="number" min="500" max="10000"></div>
+ </section>
+ <details class="diag"><summary class="sectiontitle">Диагностика ▸</summary>
+ <div class="sectiontitle">Провод панели фена</div><section class="card small" id="pdiag-0">Загрузка…</section>
+ <button id="remeasureButton" class="btn wide" onclick="remeasure()">Определить протокол заново</button>
+ <div class="sectiontitle">Журнал платы</div><section class="card"><div id="plog-0" class="mono logbox muted">Загрузка…</div>
+ <button class="btn wide" id="downloadLog-0" onclick="downloadJournal(0)">Скачать журнал за сутки</button>
+ <div id="downloadLogStatus-0" class="small" role="status"></div></section>
+ </details>
+ </section>
+ <section class="card heater-settings" id="heater-settings-1"><div class="title" role="heading" aria-level="2">Настройки Фена 2</div>
+ <div class="sectiontitle">Топливо</div><section class="card">
+  <div class="small" id="ftank-current-1">Объём бака: 5 л</div>
+  <div class="field"><label for="fsetleft-1">Сейчас в баке, л (если бак не полный)</label><input id="fsetleft-1" type="number" step="0.1" min="0" max="5"></div>
+  <button class="btn wide" onclick="setLeft(1)">Задать остаток</button>
+ </section>
+ <div class="sectiontitle">Система</div><section class="card small" id="system-1">Загрузка…</section>
+ <a href="/update" hidden class="btn wide localonly">Обновить прошивку Фена 2 по Wi-Fi</a>
+ <details class="diag"><summary class="sectiontitle">Диагностика ▸</summary>
+ <div class="sectiontitle">Провод панели фена</div><section class="card small" id="pdiag-1">Загрузка…</section>
+ <div class="sectiontitle">Журнал платы</div><section class="card"><div id="plog-1" class="mono logbox muted">Загрузка…</div>
+ <button class="btn wide" id="downloadLog-1" onclick="downloadJournal(1)">Скачать журнал за сутки</button>
+ <div id="downloadLogStatus-1" class="small" role="status"></div></section>
+ </details>
+ </section>
+ <div class="title">Общие настройки</div>
  <div class="sectiontitle">Отображение</div><section class="card">
   <div class="field"><label>Единица давления</label><select id="presUnitSel" onchange="setPresUnit(this.value)"><option value="hpa">гПа (гектопаскали)</option><option value="mmhg">мм рт. ст.</option></select></div>
  </section>
  <div class="sectiontitle">Уведомления</div><section class="card">
   <div class="switchrow">Присылать в телефон <button id="ntfyOn" class="switch" onclick="this.classList.toggle('on')"><i></i></button></div>
   <div class="field"><label>Тема ntfy (секрет: её знаете только вы)</label><input id="ntfyTopic" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="autosave()"></div>
-  <div class="grid2"><button class="btn" onclick="newNtfyTopic()">Создать тему</button><button class="btn" onclick="ntfyTest()">Проверить</button></div>
+  <div class="grid2"><button class="btn" onclick="newNtfyTopic()">Создать тему</button><button class="btn" id="ntfyTestButton" onclick="ntfyTest()">Проверить</button></div>
+  <div class="small" id="ntfyTestStatus" role="status"></div>
   <div class="small">В приложении ntfy на телефоне подпишитесь на эту тему. Ниже выберите, о чём присылать:</div>
   <details class="diag"><summary class="sectiontitle">Пороги температуры ▸</summary>
   <div class="label thrlabel">Холоднее, °C</div>
@@ -195,7 +336,7 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
   </details>
  </section>
  <div class="sectiontitle">Подключение</div>
- <div class="sectiontitle">Домашний Wi‑Fi</div><section class="card">
+ <div class="sectiontitle localonly">Домашний Wi‑Fi</div><section class="card localonly">
   <div class="field"><label>Имя сети</label><input id="ssid" autocomplete="off"></div><div class="field"><label>Пароль</label><input id="pass" type="password" autocomplete="new-password" placeholder="Оставьте пустым, чтобы не менять"></div>
   <button class="btn primary wide" onclick="saveWifi()">Сохранить Wi‑Fi</button>
  </section>
@@ -209,25 +350,16 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
   </div>
   <button class="btn wide remoteonly" onclick="showSetup()">Сменить подключение</button>
  </section>
- <div class="sectiontitle">Система</div><section class="card small" id="system">Загрузка…</section>
- <a href="/update" class="btn wide localonly" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--txt)">Обновить прошивку по Wi-Fi</a>
- <div class="sectiontitle">Радиоканал</div><section class="card">
-  <div class="field"><label>Удержание ON/OFF, мс</label><input id="holdMs" type="number" min="500" max="10000"></div>
- </section>
- <details class="diag"><summary class="sectiontitle">Диагностика ▸</summary>
- <div class="sectiontitle">Провод панели фена</div><section class="card small" id="pdiag">Загрузка…</section>
- <button class="btn wide" onclick="remeasure()">Определить протокол заново</button>
- <div class="sectiontitle">Журнал платы</div><section class="card"><div id="plog" class="mono logbox muted">Загрузка…</div></section>
- </details>
 </main>
 <main id="display" class="page">
- <div class="lcd" id="lcd">
+ <div class="lcd-stack"><div class="lcd" id="lcd" role="group" aria-label="Фен 1">
+  <div class="lcd-name" aria-hidden="true">Фен 1</div>
   <div class="lcdtop">
    <div class="ic"><svg viewBox="0 0 24 24" class="sig" id="lsig"><path fill="none" stroke="#6fd3ff" stroke-width="2" stroke-linecap="round" d="M4 18v-2M9 18v-5M14 18V9M19 18V5"/></svg><span id="lsrc">ПРОВОД</span></div>
    <div class="bat"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2" fill="none" stroke="#9fe870" stroke-width="2"/><rect x="20" y="10" width="2" height="4" fill="#9fe870"/><rect id="lbatf" x="5" y="9" width="12" height="6" fill="#9fe870"/></svg><span id="lvolt">--.- V</span></div>
   </div>
   <div class="lstate" id="lstate">- - -</div>
-  <div class="pbanner" id="lbanner"></div>
+  <div class="heater-slot lcd-alerts"><div class="pbanner" id="lbanner"></div><div class="pbanner layout-copy" id="lother-banner" aria-hidden="true"></div></div>
   <div class="segbig" id="lchamber">---<small>°C</small></div>
   <div class="seglbl">камера сгорания</div>
   <svg class="heat" viewBox="0 0 340 130" aria-hidden="true">
@@ -251,16 +383,17 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
    <path class="air" id="la3" d="M298 75 q10 -6 20 0 t20 0"/>
   </svg>
   <div class="bars" id="lbars"><i style="height:30%"></i><i style="height:37%"></i><i style="height:44%"></i><i style="height:51%"></i><i style="height:58%"></i><i style="height:65%"></i><i style="height:72%"></i><i style="height:79%"></i><i style="height:86%"></i><i style="height:100%"></i></div>
-  <div class="lrow">
+  <div class="lrow lcd-readings">
    <div class="lcell"><b id="lmode">P-??</b><span>режим</span></div>
    <div class="lcell"><b id="lrpm">----</b><span>об/мин</span></div>
    <div class="lcell"><b id="lgar">--°</b><span id="lgarh">гараж</span></div>
   </div>
-  <div class="lrow" style="grid-template-columns:1fr 1fr">
-   <div class="lcell"><b id="dlph">-.--</b><span>л/ч сейчас</span></div>
-   <div class="lcell"><b id="dleft">--.-</b><span id="dlefth">л в баке</span></div>
+  <div class="lrow lcd-fuel">
+   <div class="lcell"><b id="dlph">-.--</b><span>л/ч сейчас</span><small class="lcd-pump" hidden>Насос <output id="lpump">—</output></small></div>
+   <div class="lcell lcd-tank"><b id="dleft">--.-</b><span id="dlefth">л в баке</span><small class="tank-time" id="dtanktime"></small></div>
   </div>
   <div class="nolink" id="lnolink">НЕТ СВЯЗИ С ФЕНОМ ПО ПРОВОДУ</div>
+ </div>
  </div>
  <div class="pbtns">
   <button class="pbtn" id="pdown" aria-label="Меньше">▼</button>
@@ -269,9 +402,13 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
  </div>
  <div class="phint" id="phint">⏻ — удерживайте, чтобы включить</div>
 </main>
+<aside id="second-display-feedback" class="display-feedback" aria-label="Сведения о выключении фена 2" hidden>
+ <strong id="feedback-heater" hidden>Фен 2</strong>
+ <div id="second-stop-info"></div>
+</aside>
 </div>
 
-<nav class="tabs"><button class="tab active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Главная</button><button class="tab" data-page="display"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5.8 2.5 2 2.5 0-3-1-4.5 0-7Z"/><path d="M8 20h8"/></svg>Дисплей</button><button class="tab" data-page="rules"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="8" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Правила</button><button class="tab" data-page="settings"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>Настройки</button></nav>
+<nav class="tabs"><button class="tab active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>Главная</button><button class="tab" data-page="display" data-display="pair" hidden aria-label="Общий дисплей обоих фенов"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5.8 2.5 2 2.5 0-3-1-4.5 0-7Z"/><path d="M8 20h8"/></svg>Дисплей</button><button class="tab" data-page="display" data-display="0" aria-label="Дисплей фена 1"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5.8 2.5 2 2.5 0-3-1-4.5 0-7Z"/><path d="M8 20h8"/></svg>Дисплей 1</button><button class="tab" data-page="display" data-display="1" aria-label="Дисплей фена 2"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 2-4 0 1.5.8 2.5 2 2.5 0-3-1-4.5 0-7Z"/><path d="M8 20h8"/></svg>Дисплей 2</button><button class="tab" data-page="rules"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="8" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Правила</button><button class="tab" data-page="settings"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>Настройки</button></nav>
 <div id="toast" class="toast"></div>
 <div id="stats" class="stats"><div class="stin">
  <div class="stbar"><div class="title">Статистика</div><button class="stx" onclick="closeStats()" aria-label="Закрыть">✕</button></div>
@@ -307,31 +444,91 @@ function toast(t){let e=$("#toast");e.textContent=t;e.classList.add("show");clea
 async function apiLocal(url,opt){let r=await fetch(url,opt),j=await r.json().catch(()=>({error:"Некорректный ответ"}));if(!r.ok||j.error)throw Error(j.error||"Ошибка");return j}
 function val(x,d="—"){return typeof x==="number"&&isFinite(x)?Math.round(x*10)/10:d}
 function fmtAgo(s){if(s==null)return"";s=Math.max(0,Math.round(s/60));return s<1?"только что":s+" мин назад"}
+function wireOff(x){
+ return x.heater?.known&&x.heater.source==="wire"&&x.panel?.wireValid&&x.panel.state===5;
+}
+function wireStopText(reason){return "Перед выключением плата приняла команду остановки: "+reason}
+const unknownStopReason="Причина выключения неизвестна";
+function wireCommandText(x){
+ const h=x.heater||{};
+ const unknown=wireOff(x)&&!h.stopReason?unknownStopReason:"";
+ if(!h.last)return unknown;
+ const confirmation={sending:"готовится к передаче",wait:"жду подтверждения команды…",ack:"плата приняла команду",ok:"команда подтверждена",fail:"нет подтверждения от платы",unsent:"команду не удалось передать"};
+ const name={up:"+ режим",down:"− режим"}[h.last]||names[h.last]||h.last;
+ return ["Последняя команда: "+name,h.reason,h.agoS!=null?fmtAgo(h.agoS):"",confirmation[h.confirm]||"нет данных о подтверждении",unknown].filter(Boolean).join(" · ");
+}
+function renderHeaterMessage(x,title,last,run,index){
+ const h=x.heater||{};
+ const wire=h.source==="wire";
+ title.textContent=wire?"Фен: "+h.wireState:h.known?(h.on?"Фен работает":"Фен выключен"):"Состояние неизвестно";
+ let message=wire?"✓ Реальное состояние (по проводу панели)":"По последней команде (провод панели не на связи)";
+ const confirmation={wait:"жду подтверждения команды…",ack:"плата приняла команду",ok:"команда подтверждена",fail:"⚠ фен не отреагировал на команду"};
+ if(confirmation[h.confirm])message+=" · "+confirmation[h.confirm];
+ if(h.last)message+=" · последняя: "+(names[h.last]||h.last)+(h.reason?", "+h.reason:"")+(h.agoS!=null?", "+fmtAgo(h.agoS):"");
+ if(index===1){
+  const source=wire?(h.known?"✓ Реальное состояние (по проводу панели)":"Фаза фена пока неизвестна"):"Нет подтверждённого состояния";
+  message=[source,wireCommandText(x)].filter(Boolean).join(" · ");
+ }else if(h.known===false&&!h.last&&!h.source)message="Нет подтверждённого состояния";
+ last.textContent=message;
+ last.title=message;
+ run.textContent=h.on&&h.runS!=null?"Работает "+Math.floor(h.runS/60)+" мин":"";
+}
 function renderStatus(x){
  S.status=x;$("#temp").textContent=val(x.t);paintTrend(x.t);paintPressForecast(x.p);$("#hum").textContent=val(x.h);paintDew(x.t,x.h);$("#pres").textContent=val(presConv(x.p));$("#presU").textContent=presUnitName();
- $("#tempState").textContent=x.sensors&1?"датчик подключён":"нет датчика";$("#clock").textContent=x.time&&x.time.valid?x.time.local:"—";
- $("#rssi").textContent=x.wifi&&x.wifi.rssi!=null?x.wifi.rssi:"—";$("#wifi").textContent=x.wifi&&x.wifi.sta?(x.wifi.ip||"домашний Wi‑Fi"):"точка доступа";
+ $("#tempState").textContent=!available(selected)?"Нет данных с платы":x.roomSource==="heater1"?"датчик Фена 1":x.sensors&1?"датчик подключён":"нет датчика";$("#clock").textContent=x.time&&x.time.valid?x.time.local:"—";
+ $("#rssi").textContent=x.wifi&&x.wifi.rssi!=null?x.wifi.rssi:"—";$("#wifi").textContent=available(selected)?(x.wifi?.sta?(x.wifi.ip||"домашний Wi‑Fi"):"точка доступа"):"—";
  let h=x.heater||{}, known=h.known, st=$("#state");st.className="status "+(known?(h.on?"":"off"):"unknown");
  st.innerHTML='<i class="dot"></i><span>'+(known?(h.on?"Включён":"Выключен"):"Неизвестно")+"</span>";
- let wire=h.source==="wire";
- $("#stateBig").textContent=wire?("Фен: "+h.wireState):(known?(h.on?"Фен работает":"Фен выключен"):"Состояние неизвестно");
- $("#last").textContent=(wire?"✓ Реальное состояние (по проводу панели)":"По последней команде (провод панели не на связи)")+
-  (h.confirm==="wait"?" · жду подтверждения команды…":h.confirm==="ok"?" · команда подтверждена":h.confirm==="fail"?" · ⚠ фен не отреагировал на команду":"")+
-  (h.last?" · последняя: "+(names[h.last]||h.last)+(h.reason?", "+h.reason:"")+(h.agoS!=null?", "+fmtAgo(h.agoS):""):"");
- $("#run").textContent=h.runS?"Работает "+Math.floor(h.runS/60)+" мин":"";
+ renderHeaterMessage(x,$("#stateBig"),$("#last"),$("#run"),selected);
+ const other=view(1-selected);
+ renderHeaterMessage(other,$("#otherState"),$("#otherLast"),$("#otherRun"),1-selected);
  let tx=x.tx&&x.tx.active;$("#tx").style.display=tx?"block":"none";$("#tx i").style.width=tx&&x.tx.leftMs?Math.max(3,100-(x.tx.leftMs/(S.config?.holdMs||3000))*100)+"%":"35%";
- ["on","off"].forEach(k=>$("#"+k).disabled=tx); renderPanel(x.panel);renderDisplay(x);renderProtect(x);renderFuel(x.fuel);renderCloud(x.cloud)
- renderMaxRun(x);renderTarget(x.target);wxUpdate();if(ST.open&&ST.cur<0)stHero()
+ $("#on").textContent=pairEnabled?"Включить оба":"Включить";
+ $("#off").textContent=pairEnabled?"Выключить оба":"Выключить";
+ if(pairEnabled){
+  $("#on").disabled=!pairReady("on",selected);
+  $("#off").disabled=!pairReady("off",selected);
+  for(const c of ["up","down"])$("#home-"+c).disabled=!pairReady(c,selected);
+ }else{
+  $("#on").disabled=!canCommand(selected,"on");
+ $("#off").disabled=!canCommand(selected,"off");
+ $$(".quick button").forEach(button=>button.disabled=!canCommand(selected,"up"));
+ }
+ $("#heater-channel").textContent=selected===0?"Радио · 433 МГц":"Синий провод · 9600 бод";
+ renderPanels(x,other,selected);
+ renderProtect(other,$("#other-protection"),1-selected);
+ if($("#display").classList.contains("active"))renderDisplay(view(displayHeater));renderProtect(x,$("#pbanner"),selected);renderFuel(x,other);renderCloud(x.cloud)
+ for(const index of [0,1])renderMaxRun(index);renderTarget(targetView());wxUpdate();if(ST.open&&ST.cur<0)stHero()
 }
-async function refresh(){try{let x=await api("/api/status");$("#offline").style.display="none";renderStatus(x)}catch(e){$("#offline").style.display="block"}}
-async function cmd(c,el){if(c==="on"||c==="off"){if($("#on").disabled)return;$("#on").disabled=$("#off").disabled=true;setTimeout(()=>{$("#on").disabled=$("#off").disabled=false},(S.config&&S.config.holdMs)||3500)}if(el){el.classList.add("hit");setTimeout(()=>el.classList.remove("hit"),180)}try{await api("/api/cmd?c="+c,{method:"POST"});if(c==="off"){let g=$("#tgtOn");if(g)g.classList.remove("on");if(S.config)S.config.tgtOn=false}if(c==="on"||c==="off"){toast("Команда отправлена: "+names[c]);refresh()}}catch(e){toast(e.message)}}
-async function history(){try{S.hist=await api("/api/history?n=1440");draw();if(ST.open&&!PER[ST.per].long&&ST.cur<0)stRender()}catch(e){}}
+
+async function cmd(command,button){
+ if(pairEnabled)return sendPair(command,selected);
+ const power=command==="on"||command==="off";
+ if(power&&$("#"+command).disabled)return;
+ if(button){
+  button.classList.add("hit");
+  setTimeout(()=>button.classList.remove("hit"),180);
+ }
+ try{
+  await commandDevice(selected,command);
+  if(power)toast("Команда отправлена: "+names[command]);
+ }catch(error){toast(error.message);}
+}
+async function history(){
+ const index=selected;
+ if(!available(index))return;
+ try{const data=await deviceApi(index,"/api/history?n=1440");
+ if(!available(index))return;
+ devices[index].history=data;devices[index].historyAt=Date.now();
+ if(index!==selected)return;
+ S.hist=data;draw();if(ST.open&&!PER[ST.per].long&&ST.cur<0)stRender()}catch(e){}
+}
 function draw(){let c=$("#chart"),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;let q=c.getContext("2d");q.scale(d,d);let w=r.width,h=r.height,H=S.hist;if(!H)return;let count=Math.min(H.t.length,S.hours*60),a=H.t.slice(-count),b=H.h.slice(-count),pad=8;
  q.strokeStyle="#2b3037";q.lineWidth=1;for(let i=1;i<4;i++){q.beginPath();q.moveTo(0,h*i/4);q.lineTo(w,h*i/4);q.stroke()}
  function line(arr,color,min,max){q.beginPath();let started=0;arr.forEach((v,i)=>{if(typeof v!=="number")return;let x=pad+(w-pad*2)*i/Math.max(1,arr.length-1),y=h-pad-(Math.max(0,Math.min(1,(v-min)/(max-min)))*(h-pad*2));if(!started){q.moveTo(x,y);started=1}else q.lineTo(x,y)});q.strokeStyle=color;q.lineWidth=2.5;q.lineJoin="round";q.stroke()}
  let ts=a.filter(v=>typeof v==="number"),mn=ts.length?Math.min(...ts)-2:0,mx=ts.length?Math.max(...ts)+2:30;line(a,"#ff8a32",mn,mx);line(b,"#74a9ff",0,100)
 }
-$$(".seg button").forEach(b=>b.onclick=()=>{$$(".seg button").forEach(x=>x.classList.remove("active"));b.classList.add("active");S.hours=+b.dataset.hours;draw()});
+$$("[data-hours]").forEach(b=>b.onclick=()=>{$$("[data-hours]").forEach(x=>x.classList.remove("active"));b.classList.add("active");S.hours=+b.dataset.hours;draw()});
 window.onresize=()=>{draw();if(ST.open)stDraw()};
 /* ===== Подробная статистика (экран по нажатию на график) ===== */
 const ST={open:false,per:"24h",met:"t",long:null,longAt:0,cur:-1,geo:null,d:null};
@@ -351,7 +548,7 @@ function stData(){let P=PER[ST.per],H=P.long?ST.long:S.hist;if(!H||!H.n||!H[ST.m
 function openStats(){ST.open=true;ST.cur=-1;$("#stats").classList.add("open");document.body.style.overflow="hidden";stSync();stRender()}
 function closeStats(){ST.open=false;$("#stats").classList.remove("open");document.body.style.overflow=""}
 function stSync(){$$("#sper button").forEach(b=>b.classList.toggle("active",b.dataset.per===ST.per));$$("#smet button").forEach(b=>b.classList.toggle("active",b.dataset.met===ST.met))}
-async function stLoadLong(){if(ST.long&&Date.now()-ST.longAt<3e5)return;try{ST.long=await api("/api/history?long=1&n=720");ST.longAt=Date.now()}catch(e){toast(e.message)}}
+async function stLoadLong(){if(ST.long&&Date.now()-ST.longAt<3e5)return;try{const i=selected, h=await deviceApi(i,"/api/history?long=1&n=720");if(i===selected){ST.long=h;ST.longAt=Date.now()}}catch(e){toast(e.message)}}
 async function stRender(){if(!ST.open)return;let P=PER[ST.per];if(P.long&&(!ST.long||Date.now()-ST.longAt>=3e5)){$("#schart").style.opacity=.4;await stLoadLong();$("#schart").style.opacity=1}
  ST.d=stData();stHero();stDraw();stTiles();stTable();
  $("#snote").textContent="Датчик опрашивается каждые 5 с, цифры на экране обновляются каждые 2–3 с. В график за 1–24 ч точка пишется раз в минуту, за 7 и 30 дней — среднее за час. Плата хранит 24 часа по минутам и 30 дней по часам."}
@@ -405,28 +602,133 @@ $$("#sper button").forEach(b=>b.onclick=()=>{ST.per=b.dataset.per;ST.cur=-1;stSy
 $$("#smet button").forEach(b=>b.onclick=()=>{ST.met=b.dataset.met;ST.cur=-1;stSync();stRender()});
 (()=>{let c=$("#schart"),dn=0;c.addEventListener("pointerdown",e=>{dn=1;stPick(e)});c.addEventListener("pointermove",e=>{if(dn||e.pointerType==="mouse")stPick(e)});["pointerup","pointercancel"].forEach(n=>c.addEventListener(n,()=>{dn=0}));c.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){ST.cur=-1;stHero();stDraw()}})})();
 
-$$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");$$(".page").forEach(x=>x.classList.remove("active"));$("#"+b.dataset.page).classList.add("active");if(b.dataset.page==="settings"){renderSystem();diag()}});
-function toggleThermo(){let b=$("#thermo");b.classList.toggle("on");}
+let displayHeater=0;
+const displayTabs=$$(".tab[data-display]");
+function renderDisplayTabs(){
+ const viewing=$("#display").classList.contains("active");
+ const focused=document.activeElement;
+ let current=null;
+ for(const tab of displayTabs){
+  const shared=tab.dataset.display==="pair";
+  tab.hidden=shared!==pairEnabled;
+  const active=viewing&&!tab.hidden&&(shared||Number(tab.dataset.display)===displayHeater);
+  tab.classList.toggle("active",active);
+  if(active){tab.setAttribute("aria-current","page");current=tab}
+  else tab.removeAttribute("aria-current");
+ }
+ if(current&&displayTabs.includes(focused)&&focused.hidden)current.focus({preventScroll:true});
+}
+$$(".tab").forEach(button=>button.onclick=()=>{
+ if(button.hidden)return;
+ const enteringDisplay=button.dataset.page==="display"&&!$("#display").classList.contains("active");
+ cancelDisplayHold();
+ for(const tab of $$(".tab")){
+  tab.classList.toggle("active",tab===button);
+  if(tab===button)tab.setAttribute("aria-current","page");
+  else tab.removeAttribute("aria-current");
+ }
+ for(const page of $$(".page"))page.classList.toggle("active",page.id===button.dataset.page);
+ if(button.dataset.page==="display"){
+  if(enteringDisplay)window.scrollTo(0,0);
+  if(button.dataset.display!=="pair")displayHeater=Number(button.dataset.display);
+  renderDisplay(view(displayHeater));
+ }
+ if(button.dataset.page==="home")draw();
+ if(button.dataset.page==="settings"){renderSystem();diag()}
+});
 /* ===== Автосохранение: кнопок «Сохранить» нет, настройки уходят на плату сами ===== */
 let autoT = null;
 function autosave(){ clearTimeout(autoT); autoT = setTimeout(() => saveConfig(), 250); }
 document.addEventListener("change", e => {
-  if (e.target.closest && e.target.closest("#rules, #settings, #home") && e.target.matches("input[type=number], input[type=time], select")) autosave();
+  if (e.target.closest && e.target.closest("#settings, #home") && e.target.id!=="tgtT" && e.target.matches("input[type=number], input[type=time], select")) autosave();
 });
 document.addEventListener("click", e => {
-  const t = e.target.closest && e.target.closest("#rules .switch, #rules .day, #tgtOn");
+  const t = e.target.closest && e.target.closest("#settings .switch");
   if (t) setTimeout(autosave, 0);  // после того, как переключатель сменил вид
 });
 
 function setInput(id,v){if(v!=null)$("#"+id).value=v}
-function renderConfig(c){S.config=c;fillMqtt(c);$("#thermo").classList.toggle("on",!!c.thermo);["onBelow","offAbove","dwellMin","maxRunMin","safeMax","holdMs","ssid","frostT"].forEach(k=>setInput(k,c[k]));$("#frostOn").classList.toggle("on",!!c.frostOn);$("#ntfyOn").classList.toggle("on",!!c.ntfyOn);setInput("ntfyTopic",c.ntfyTopic||"");setInput("coldT",c.coldT);setInput("hotT",c.hotT);$("#tgtOn").classList.toggle("on",!!c.tgtOn);setInput("tgtT",c.tgtT);{let m=c.ntfyMask==null?0xFFFFFF:c.ntfyMask;for(let i=0;i<24;i++){let e=$("#ev"+i);if(e)e.classList.toggle("on",!!((m>>i)&1))}}$("#safeOn").classList.toggle("on",c.safeOn!==false);$("#maxRunOn").classList.toggle("on",!!c.maxRunOn);renderTimers(c.timers||[]);renderSystem()}
-function renderTimers(ts){let days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];$("#timers").innerHTML=ts.map((t,i)=>`<div class="timer"><div class="timerhead"><button class="switch ${t.en?"on":""}" data-en="${i}" onclick="this.classList.toggle('on')"><i></i></button><input type="time" value="${String(t.h).padStart(2,"0")}:${String(t.m).padStart(2,"0")}" data-time="${i}"><select data-act="${i}"><option value="1" ${t.on?"selected":""}>Включить</option><option value="0" ${!t.on?"selected":""}>Выключить</option></select></div><div class="days">${days.map((d,j)=>`<button class="day ${(t.days>>WD[j])&1?"on":""}" data-day="${i}-${j}" onclick="this.classList.toggle('on')">${d}</button>`).join("")}</div><button class="btn outline wide delbtn" onclick="deleteTimer(${i})">Удалить таймер</button></div>`).join("")+`<button class="btn wide" onclick="addTimer()">+ Добавить таймер</button><div class="small" style="margin-top:8px">Таймеров: ${ts.length} из 10</div>`}
-function addTimer(){if(!S.config)return toast("Нет связи с платой: таймеры не загружены");let ts=collect().timers;if(ts.length>=10)return toast("Больше 10 таймеров не бывает");ts.push({en:true,h:7,m:0,on:true,days:127});renderTimers(ts);autosave()}
-function deleteTimer(i){if(!S.config)return toast("Нет связи с платой: таймеры не загружены");let ts=collect().timers;ts.splice(i,1);renderTimers(ts);autosave()}
-function collect(){let c=S.config||{},ts=[...document.querySelectorAll("[data-time]")].map((e,i)=>{let [h,m]=e.value.split(":").map(Number);let days=0;for(let j=0;j<7;j++)if($(`[data-day="${i}-${j}"]`).classList.contains("on"))days|=1<<WD[j];return{en:$(`[data-en="${i}"]`).classList.contains("on"),h:h||0,m:m||0,on:$(`[data-act="${i}"]`).value==="1",days}});return{thermo:$("#thermo").classList.contains("on"),onBelow:+$("#onBelow").value,offAbove:+$("#offAbove").value,dwellMin:+$("#dwellMin").value,maxRunOn:$("#maxRunOn").classList.contains("on"),maxRunMin:+$("#maxRunMin").value,safeOn:$("#safeOn").classList.contains("on"),safeMax:+$("#safeMax").value,frostOn:$("#frostOn").classList.contains("on"),frostT:+$("#frostT").value,ntfyOn:$("#ntfyOn").classList.contains("on"),ntfyTopic:$("#ntfyTopic").value.trim(),ntfyMask:ntfyMaskNow(),coldT:+$("#coldT").value,hotT:+$("#hotT").value,tgtOn:$("#tgtOn").classList.contains("on"),tgtT:+$("#tgtT").value,holdMs:+$("#holdMs").value,timers:ts}}
-async function saveConfig(){if(!S.config){toast('Нет связи с платой: настройки не загружены, сохранять нечего');return}let cur=collect(),diff={};for(let k in cur)if(JSON.stringify(cur[k])!==JSON.stringify(S.config[k]))diff[k]=cur[k];if(!Object.keys(diff).length)return;try{await api("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(diff)});Object.assign(S.config,diff);toast("Сохранено")}catch(e){toast(e.message)}}
-async function saveWifi(){try{await api("/api/wifi?ssid="+encodeURIComponent($("#ssid").value)+"&pass="+encodeURIComponent($("#pass").value),{method:"POST"});$("#pass").value="";toast("Wi‑Fi сохранён")}catch(e){toast(e.message)}}
-function renderSystem(){let x=S.status||{},c=S.config||{};$("#system").innerHTML=`Версия интерфейса: 2.4<br>Аптайм: ${x.up?Math.floor(x.up/3600)+" ч "+Math.floor(x.up%3600/60)+" мин":"—"}<br>Свободная память: ${x.heap?Math.round(x.heap/1024)+" КБ":"—"}<br>Часовой пояс: ${c.tz!=null?c.tz:"—"} мин`}
+function renderConfig(c){
+ fillMqtt(c);setInput("ssid",c.ssid);
+ S.config=c;
+ if(commonIndex===0)setInput("holdMs",c.holdMs);
+ $("#ntfyOn").classList.toggle("on",!!c.ntfyOn);setInput("ntfyTopic",c.ntfyTopic||"");setInput("coldT",c.coldT);setInput("hotT",c.hotT);{let m=c.ntfyMask==null?0xFFFFFF:c.ntfyMask;for(let i=0;i<24;i++){let e=$("#ev"+i);if(e)e.classList.toggle("on",!!((m>>i)&1))}}
+ renderSystem();
+}
+function renderTimers(index,ts){let days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];$("#timers-"+index).innerHTML=ts.map((t,i)=>`<div class="timer"><div class="timerhead"><button class="switch ${t.en?"on":""}" data-en="${i}" onclick="this.classList.toggle('on')"><i></i></button><input type="time" value="${String(t.h).padStart(2,"0")}:${String(t.m).padStart(2,"0")}" data-time="${i}"><select data-act="${i}"><option value="1" ${t.on?"selected":""}>Включить</option><option value="0" ${!t.on?"selected":""}>Выключить</option></select></div><div class="days">${days.map((d,j)=>`<button class="day ${(t.days>>WD[j])&1?"on":""}" data-day="${i}-${j}" onclick="this.classList.toggle('on')">${d}</button>`).join("")}</div><button class="btn outline wide delbtn" onclick="deleteTimer(${index},${i})">Удалить таймер</button></div>`).join("")+`<button class="btn wide" onclick="addTimer(${index})">+ Добавить таймер</button><div class="small" style="margin-top:8px">Таймеров: ${ts.length} из 10</div>`}
+async function saveRules(index,patch){
+ try{
+  await writeRules(index,patch);
+  renderMaxRun(index);
+  toast("Сохранено · Фен "+(index+1));
+ }catch(error){if(devices[index].config)fillRules(index,devices[index].config);toast(error.message)}
+}
+function readTimers(index){
+ return [...$("#timers-"+index).querySelectorAll(".timer")].map(row=>{
+  const [h,m]=row.querySelector("[data-time]").value.split(":").map(Number);
+  let days=0;
+  row.querySelectorAll("[data-day]").forEach((button,j)=>{
+   if(button.classList.contains("on"))days|=1<<WD[j];
+  });
+  return {en:row.querySelector("[data-en]").classList.contains("on"),h,m,
+   on:row.querySelector("[data-act]").value==="1",days};
+ });
+}
+function addTimer(index){
+ if(!devices[index].config)return toast("Нет связи с платой: таймеры не загружены");
+ const timers=readTimers(index);
+ if(timers.length>=10)return toast("Больше 10 таймеров не бывает");
+ timers.push({en:true,h:7,m:0,on:true,days:127});
+ renderTimers(index,timers);
+ saveRules(index,{timers});
+}
+function deleteTimer(index,slot){
+ const timers=readTimers(index);
+ timers.splice(slot,1);
+ renderTimers(index,timers);
+ saveRules(index,{timers});
+}
+for(const block of $$("[data-rules]")){
+ const index=Number(block.dataset.rules);
+ block.addEventListener("change",event=>{
+  const field=event.target;
+  if(!field.checkValidity()||!field.value)return;
+  if(field.dataset.rule)saveRules(index,{[field.dataset.rule]:field.valueAsNumber});
+  else if(field.closest(".timer"))saveRules(index,{timers:readTimers(index)});
+ });
+ block.addEventListener("click",event=>{
+  const button=event.target.closest(".switch,.day");
+  if(!button)return;
+  if(button.dataset.rule)saveRules(index,{[button.dataset.rule]:button.classList.contains("on")});
+  else saveRules(index,{timers:readTimers(index)});
+ });
+}
+function collect(){return{ntfyOn:$("#ntfyOn").classList.contains("on"),ntfyTopic:$("#ntfyTopic").value.trim(),ntfyMask:ntfyMaskNow(),coldT:+$("#coldT").value,hotT:+$("#hotT").value,holdMs:+$("#holdMs").value}}
+async function saveConfig(){
+ if(!S.config)return toast("Нет связи с платой: настройки не загружены, сохранять нечего");
+ const patch=Object.fromEntries(Object.entries(collect()).filter(([k,v])=>k!=="holdMs" && v!==S.config[k]));
+ const writes=[];
+ if(devices[0].config && +$("#holdMs").value!==devices[0].config.holdMs)
+  writes.push(writeRules(0,{holdMs:+$("#holdMs").value}));
+ if(Object.keys(patch).length){
+  const indices=REMOTE?[0,1]:[localDevice];
+  for(const i of indices)writes.push(writeRules(i,patch));
+ }
+ const results=await Promise.allSettled(writes);
+ if(devices[commonIndex].config)renderConfig(devices[commonIndex].config);
+ const errors=results.filter(r=>r.status==="rejected").map(r=>r.reason.message);
+ if(writes.length)toast(errors.length?errors.join(" · "):"Сохранено");
+}
+async function saveWifi(){try{await deviceApi(localDevice,"/api/wifi?ssid="+encodeURIComponent($("#ssid").value)+"&pass="+encodeURIComponent($("#pass").value),{method:"POST"});$("#pass").value="";toast("Настройки Wi‑Fi сохранены")}catch(e){toast(e.message)}}
+function renderSystem(){
+ devices.forEach((_,index)=>{
+  const x=view(index);
+  const uptime=x.up!=null?Math.floor(x.up/3600)+" ч "+Math.floor(x.up%3600/60)+" мин":"—";
+  $("#system-"+index).innerHTML=["Версия интерфейса: 2.4 · два фена","Аптайм: "+uptime,
+   "Свободная память: "+(x.heap?Math.round(x.heap/1024)+" КБ":"—"),
+   "Часовой пояс: "+(devices[index].config?.tz??"—")+" мин"].join("<br>");
+ });
+}
 /* Тренд температуры за 5 минут: растёт — жёлтый, падает — голубой, чем быстрее, тем насыщеннее.
    Ровно (меньше 0,3 °C за 5 мин) — обычный белый. Берём точки истории платы (раз в минуту). */
 const TR={base:[245,246,247],up:[255,210,60],down:[111,184,255]};
@@ -441,7 +743,7 @@ function presTrend3h(p){let h=S.hist;if(!isN(p)||!h||!h.p||h.p.length<181)return
 /* Индекс начала последнего запуска фена в минутной истории (флаг работы — строка o из 0/1) */
 function sessionStartIdx(H){if(!H||!H.o)return -1;for(let i=H.o.length-1;i>0;i--){if(H.o[i]==="1"&&H.o[i-1]==="0")return i}return H.o[0]==="1"?0:-1}
 /* Расход на градус: литры за последний запуск / прирост температуры за него */
-function fuelPerDeg(){let H=S.hist,st=S.status;if(!H||!H.o||!H.t||!st||!st.fuel)return "—";let i=sessionStartIdx(H);if(i<0)return "—";
+function fuelPerDeg(){if(selected===1 && !Number.isFinite(S.status?.fuel?.sessionL))return "—";let H=S.hist,st=S.status;if(!H||!H.o||!H.t||!st||!st.fuel)return "—";let i=sessionStartIdx(H);if(i<0)return "—";
  let e=i;for(let k=i;k<H.o.length&&H.o[k]==="1";k++)e=k;let dT=H.t[e]-H.t[i],L=st.fuel.sessionL;
  if(!(dT>=1)||!(L>0))return "—";return (L/dT).toFixed(3).replace(".",",")+" л/°C"}
 /* Время прогрева до WARM_T: скорость роста температуры в первых 20 минутах последнего запуска (МНК) */
@@ -469,7 +771,7 @@ function presSlope(){let h=S.hist;if(!h||!h.p||h.p.length<10)return null;let ys=
  let xs=ys.map((_,i)=>i),mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n,num=0,den=0;
  for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)*(xs[i]-mx)}
  return den?num/den*60:null}
-function presRefresh(){let h=S.hist;if(!h||!h.p)return presCache;let key=Math.floor(h.p.length/5);
+function presRefresh(){let key=S.hist;
  if(key!==presCache.key){presCache={key,d1:presHourly(),slope:presSlope()}}return presCache}
 function paintPressForecast(p){let el=$("#presIcon"),tx=$("#presForecast");if(!el||!tx)return;let c=presRefresh(),d=c.d1;
  if(d==null){el.textContent="";tx.textContent="";return}
@@ -527,33 +829,126 @@ function paintDew(t,h){let el=$("#dewInfo");if(!el)return;let td=dew(t,h);
 /* Уведомления в телефон (ntfy): случайная тема, проверка отправки, выбор событий */
 function ntfyMaskNow(){let m=S.config&&S.config.ntfyMask!=null?S.config.ntfyMask:0xFFFFFF;for(let i=0;i<24;i++){let e=document.getElementById("ev"+i);if(e){if(e.classList.contains("on"))m|=1<<i;else m&=~(1<<i)}}return m}
 function newNtfyTopic(){if(!S.config)return toast("Нет связи с платой: настройки не загружены");let a=new Uint8Array(18);crypto.getRandomValues(a);$("#ntfyTopic").value="garage-"+Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");autosave();toast("Тема создана и сохраняется")}
-async function ntfyTest(){try{await api("/api/ntfy_test",{method:"POST"});toast("Отправлено, проверьте телефон")}catch(e){toast(e.message)}}
+async function ntfyTest(){
+ const button=$("#ntfyTestButton"), status=$("#ntfyTestStatus");
+ button.disabled=true;
+ status.textContent="Запрашиваю тест…";
+ try{
+  let result=await deviceApi(commonIndex,"/api/ntfy_test",{method:"POST"});
+  if(!result.id){status.textContent="Тест в очереди. Эта версия платы не сообщает результат.";return}
+  const id=result.id, end=Date.now()+330000;
+  while(result.state==="queued"||result.state==="sending"){
+   status.textContent=result.state==="sending"?"Отправляю в ntfy…":
+    result.waitS?"Пауза перед отправкой: "+result.waitS+" с":"Тест в очереди…";
+   if(Date.now()>=end){status.textContent="Плата пока не сообщила результат.";return}
+   await new Promise(resolve=>setTimeout(resolve,3000));
+   result=await deviceApi(commonIndex,"/api/ntfy_test");
+   if(result.id!==id){status.textContent="Результат этого теста больше недоступен.";return}
+  }
+  const messages={accepted:"ntfy принял тест. Проверьте телефон.",
+   failed:result.httpCode>0?"ntfy вернул HTTP "+result.httpCode:"Плата не смогла отправить запрос в ntfy.",
+   expired:"Попытка отправки не началась за 5 минут.",
+   cancelled:"Тест отменён: тема уведомлений изменилась."};
+  status.textContent=messages[result.state]||"Результат теста неизвестен.";
+ }catch(e){status.textContent=e.message}
+ finally{button.disabled=false}
+}
 /* Поддерживать температуру: строка состояния от платы */
-function renderTarget(t){let e=$("#tgtSt");if(!e)return;if(t&&Date.now()-(S.tgtTouch||0)>5000){let g=$("#tgtOn"),v=$("#tgtT");if(g)g.classList.toggle("on",!!t.on);if(v&&document.activeElement!==v&&isN(t.t))v.value=t.t;if(S.config){S.config.tgtOn=!!t.on;if(isN(t.t))S.config.tgtT=t.t}}if(!t||!t.on){e.textContent="Выключено";e.classList.remove("on");return}
- let s=t.state||"";e.textContent=s.charAt(0).toUpperCase()+s.slice(1)+(t.etaMin!=null&&t.etaMin>=0?" · до цели ~"+t.etaMin+" мин":"");e.classList.add("on")}
-function renderMaxRun(x){let el=$("#maxRunLeft");if(!el)return;if(!$("#maxRunOn").classList.contains("on")){el.textContent="";return}
- let lim=+$("#maxRunMin").value||0,h=(x&&x.heater)||{};
+function renderTarget(t){
+ const enabled=!!t?.on;
+ const mode=$("#tgtOn");
+ mode.classList.toggle("on",enabled);
+ mode.setAttribute("aria-pressed",String(enabled));
+ if(document.activeElement!==$("#tgtT"))setInput("tgtT",t?.t);
+ const status=$("#tgtSt");
+ const participants=t.team==="both"?"обоих фенов":"фена "+t.team;
+ const reports=[];
+ for(const [i,heater] of t.heaters.entries()){
+  if(!heater?.on)continue;
+  const state=heater.state?.trim()||"Ожидаю сообщение регулятора";
+  let report=state.charAt(0).toUpperCase()+state.slice(1);
+  if(Number.isFinite(heater.etaMin)&&heater.etaMin>=0)report+=" · до цели ~"+heater.etaMin+" мин";
+  reports.push(t.team==="both"?"Фен "+(i+1)+": "+report:report);
+ }
+ const missing=t.heaters.some((h,i)=>!h&&usesSharedTarget(i,t.team));
+ status.textContent=enabled?reports.join("\n"):(missing?"Нет данных о поддержании":"Поддержание выключено");
+ status.classList.toggle("on",enabled);
+ for(const button of $$("[data-heat-team]")){
+  const selected=button.dataset.heatTeam===t.team;
+  button.classList.toggle("active",selected);
+  button.setAttribute("aria-pressed",String(selected));
+ }
+ const phases=t.heaters.map((h,i)=>{
+  if(!h)return "Фен "+(i+1)+": нет связи с регулятором";
+  if(!h.on)return "Фен "+(i+1)+": вне поддержания";
+  return h.phase?"Фен "+(i+1)+": "+h.phase:"";
+ }).filter(Boolean);
+ $("#heat-team").textContent=enabled?["Поддержание включено для "+participants,...phases].join(" · "):"";
+}
+function renderMaxRun(index){const x=view(index);let el=$("#maxRunLeft-"+index);if(!el)return;if(!$("#maxRunOn-"+index).classList.contains("on")){el.textContent="";return}
+ if(!available(index)){el.textContent="Нет связи с платой";return}
+ let lim=+$("#maxRunMin-"+index).value||0,h=(x&&x.heater)||{};
  if(!h.known||!h.on||h.runS==null){el.textContent="Фен сейчас не работает, отсчёт не идёт";return}
  let left=lim*60-h.runS;if(left<=0){el.textContent="Выключит в ближайшие секунды";return}
  let at=new Date(Date.now()+left*1000);el.textContent="Выключит через "+fDur(left)+", примерно в "+p2(at.getHours())+":"+p2(at.getMinutes())}
-$("#maxRunMin").addEventListener("input",()=>renderMaxRun(S.status));
-async function boot(){try{let [x,c]=await Promise.all([api("/api/status"),api("/api/config")]);renderStatus(x);renderConfig(c);$("#offline").style.display="none";history();api("/api/time?epoch="+Math.floor(Date.now()/1000)+"&tz="+(-new Date().getTimezoneOffset()),{method:"POST"}).catch(()=>{})}catch(e){$("#offline").style.display="block"}}
+for(const index of [0,1])$("#maxRunMin-"+index).addEventListener("input",()=>renderMaxRun(index));
+
 function esc(s){return String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c])}
 function n1(v){return typeof v==="number"&&isFinite(v)?(Math.round(v*10)/10):"—"}
-function renderPanel(p){let e=$("#pnl");if(!p||p.agoS==null||p.agoS>15){e.style.display="none";return}
- e.style.display="block";
- e.innerHTML='<div class="label">По проводу панели · реальное состояние</div><div class="pstate">'+esc(p.stateName)+'</div>'+
- '<div class="pgrid"><div>Напряжение<b>'+n1(p.voltage)+' В</b></div><div>Камера сгорания<b>'+(p.chamberT!=null?p.chamberT:"—")+' °C</b></div>'+
- '<div>Вентилятор<b>'+(p.fanRpm!=null?p.fanRpm:"—")+' об/мин</b></div>'+(p.pumpHz!=null?'<div>Насос<b>'+n1(p.pumpHz)+' Гц</b></div>':'')+''+
- (p.mode!=null?'<div>Режим<b>P-'+String(p.mode).padStart(2,"0")+(typeof S!=="undefined"&&S.status&&S.status.heater&&S.status.heater.targetMode!=null&&S.status.heater.targetMode!==p.mode?' → P-'+String(S.status.heater.targetMode).padStart(2,"0"):'')+'</b></div>':'')+
- (p.level!=null?'<div>Уровень мощности<b>'+p.level+'</b></div>':'')+'<div>Расход на градус<b>'+fuelPerDeg()+'</b></div>'+
- (p.panelT!=null?'<div>Темп. у панели<b>'+p.panelT+' °C</b></div>':'')+
- (p.setpoint!=null?'<div>Уставка<b>'+p.setpoint+'</b></div>':'')+'</div>'+
- (p.error?'<div class="perr">Код ошибки фена: '+p.error+'</div>':'')}
+function formatMode(mode){
+ if(mode==null)return "—";
+ return "P-"+String(mode).padStart(2,"0");
+}
+function freshPanel(x,index){
+ const p=x.panel;
+ return p&&p.agoS!=null&&p.agoS<=15&&(index===0||p.wireValid)?p:null;
+}
+const extraPanelReadings=[
+ ["pumpHz","Насос"," Гц"],
+ ["panelT","Темп. у панели"," °C"],
+ ["setpoint","Уставка",""]
+];
+function renderPanels(x,other,index){
+ const p=freshPanel(x,index),peer=freshPanel(other,1-index);
+ const showSecondPump=(index===1?x:other).heaterId===2;
+ const extra=extraPanelReadings.filter(([key])=>(key==="pumpHz"&&showSecondPump)||p?.[key]!=null||peer?.[key]!=null);
+ $("#pnl").parentElement.style.setProperty("--reading-rows",Math.ceil((6+extra.length)/2));
+ renderPanel($("#pnl"),p??(x.heaterId===2?{}:null),x.heater?.targetMode,extra,p?fuelPerDeg():"—");
+ renderPanel($("#other-panel"),peer??(other.heaterId===2?{}:null),other.heater?.targetMode,extra,"—");
+}
+function renderPanel(e,p,targetMode,extra,consumption){
+ e.hidden=!p;
+ if(!p)return;
+ const mode=p.mode==null?"—":formatMode(p.mode)+
+  (targetMode!=null&&targetMode!==p.mode?" → "+formatMode(targetMode):"");
+ const reading=(value,unit)=>Number.isFinite(value)?value+unit:"—";
+ const cell=(label,value)=>'<div>'+label+'<b>'+esc(value)+'</b></div>';
+ const fields=[
+  cell("Напряжение",reading(n1(p.voltage)," В")),
+  cell("Камера сгорания",reading(p.chamberT," °C")),
+  cell("Вентилятор",reading(p.fanRpm," об/мин")),
+  cell("Режим",mode),
+  cell("Уровень мощности",p.level??"—"),
+  cell("Расход на градус",consumption)
+ ];
+ for(const [key,label,unit] of extra){
+  const value=p[key];
+  fields.push(cell(label,key==="pumpHz"&&Number.isFinite(value)?f2(value,2)+unit:reading(value,unit)));
+ }
+ e.innerHTML='<div class="label">По проводу панели · реальное состояние</div>'+
+  '<div class="pstate">'+esc(p.stateName||"—")+'</div><div class="pgrid">'+fields.join("")+'</div>'+
+  (p.error?'<div class="perr">Код ошибки фена: '+esc(p.error)+'</div>':"");
+}
+let diagnosticsPending=false;
 async function diag(){
- try{let p=await api("/api/panel");
+ if(diagnosticsPending)return;
+ diagnosticsPending=true;
+ try{await Promise.all([0,1].map(async index=>{
+ if(!available(index)){$("#pdiag-"+index).textContent="Нет связи с ESP";$("#plog-"+index).textContent="—";return}
+ try{let p=await deviceApi(index,"/api/panel");
   let rows=[["Состояние",p.stage],["Протокол",p.proto],["Пин","GPIO"+p.pin],["Замеров",p.measCount],["Фронтов за 5 с",p.edges],["Помех (короче 15 мкс)",p.glitches],
    ["Самый короткий импульс",p.minPulseUs+" мкс"],["Уровень в покое",p.idle],["Принято байт",p.bytes],["Правильных кадров",p.frames]];
+  if(index===1){const phase=view(1).panel?.rawPhase;rows=[["Протокол",p.proto],["Вход","GPIO"+p.pin],["Ответов платы",p.frames],["Состояние (HEX)",phase==null?"—":phase.toString(16).padStart(4,"0").toUpperCase().match(/../g).join(" ")],["Код ошибки","—"]]}
   if(p.lastByteAgoS!=null)rows.push(["Последний байт",p.lastByteAgoS+" с назад"]);
   let h=rows.map(r=>'<div class="drow"><span>'+r[0]+'</span><span>'+esc(r[1])+'</span></div>').join("");
   if(p.hist&&p.edges)h+='<div class="drow"><span>Импульсы</span><span>'+p.hist.filter(b=>b.n).map(b=>esc(b.name)+": "+b.n).join("<br>")+'</span></div>';
@@ -561,118 +956,775 @@ async function diag(){
   if(p.pwmFrames)h+='<div class="drow"><span>Записано посылок</span><span>'+p.pwmFrames+'</span></div>'+(p.lastFrames&&p.lastFrames.length?'<div class="label" style="margin-top:10px">Последние посылки</div><div class="mono">'+p.lastFrames.map(esc).join("\n")+'</div>':'');
   if(p.trials)h+='<div class="label" style="margin-top:10px">Попытки подобрать скорость</div><div class="mono">'+esc(p.trials)+'</div>';
   if(p.hex)h+='<div class="label" style="margin-top:10px">Последние байты с провода</div><div class="mono">'+esc(p.hex)+'</div>';
-  $("#pdiag").innerHTML=h}catch(e){$("#pdiag").textContent="Нет связи с платой"}
- try{let l=await api("/api/log");let b=$("#plog");let atEnd=b.scrollTop+b.clientHeight>=b.scrollHeight-20;
-  b.textContent=l.lines.length?l.lines.join("\n"):"Пусто";if(atEnd)b.scrollTop=b.scrollHeight}catch(e){}}
+  $("#pdiag-"+index).innerHTML=h}catch(e){$("#pdiag-"+index).textContent="Нет связи с платой"}
+ try{let l=await deviceApi(index,"/api/log");let b=$("#plog-"+index);let atEnd=b.scrollTop+b.clientHeight>=b.scrollHeight-20;
+  b.textContent=l.lines.length?l.lines.join("\n"):"Пусто";if(atEnd)b.scrollTop=b.scrollHeight}
+ catch(e){}
+ }))}finally{diagnosticsPending=false}
+}
+async function downloadJournal(index){
+ const button=$("#downloadLog-"+index), status=$("#downloadLogStatus-"+index);
+ if(button.disabled)return;
+ button.disabled=true;
+ status.textContent="Читаю архив…";
+ try{
+  let id=0, offset=0, chunks=[];
+  do{
+   const page=await api("/api/log/archive?device="+index+"&id="+id+"&offset="+offset);
+   const text=page.rows.map(record=>{
+    const split=record.indexOf("\t"), stamp=Number(record.slice(0,split));
+    const time=stamp>0?new Date(stamp*1000).toLocaleString():"Время не синхронизировано";
+    return time+"  "+record.slice(split+1);
+   }).join("\n");
+   if(text)chunks.push(text+"\n");
+   if(page.nextId===id&&page.nextOffset===offset)throw Error("Архив не продвигается");
+   id=page.nextId||0;
+   offset=page.nextOffset||0;
+  }while(id);
+  if(!chunks.length){status.textContent="В архиве пока нет записей.";return}
+  const url=URL.createObjectURL(new Blob(chunks,{type:"text/plain;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;
+  link.download="garage-heater-"+(index+1)+"-journal-"+new Date().toISOString().slice(0,10)+".log";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent="Журнал скачан.";
+ }catch(e){status.textContent=e.message}
+ finally{button.disabled=false}
+}
 // Топливо
+const tankLitres = [4, 5];
 function f2(v,d){return typeof v==="number"&&isFinite(v)?v.toFixed(d):"—"}
-function renderFuel(f){if(!f)return;
- let hrs=f.leftL!=null&&f.lph>0?f.leftL/f.lph:null;
- $("#flph").textContent=f2(f.lph,2);$("#fleft").textContent=f.leftL!=null?f2(f.leftL,1):"—";
- $("#fhours").textContent=f.leftL==null?"нажмите «Залил полный бак»":hrs!=null?"хватит на ~"+(hrs>=10?Math.round(hrs):hrs.toFixed(1))+" ч":"из "+f.tankL+" л";
- $("#fsess").textContent=f2(f.sessionL,2);$("#ftoday").textContent=f2(f.todayL,2);
- $("#ftotal").textContent="всего "+f2(f.totalL,1)+" л";
- $("#fpump").textContent=f.pumpHz>0?"насос "+f.pumpHz.toFixed(2)+" Гц":"насос стоит";
- $("#dlph").textContent=f.lph>0?f2(f.lph,2):"0.00";$("#dleft").textContent=f.leftL!=null?f2(f.leftL,1):"--.-";
- $("#dlefth").textContent=hrs!=null?"л в баке · ~"+(hrs>=10?Math.round(hrs):hrs.toFixed(1))+" ч":"л в баке"}
-async function refill(){try{await api("/api/fuel?refill=1",{method:"POST"});toast("Бак полный");refresh()}catch(e){toast(e.message)}}
+// captures/session1.log, 07.11: highest stable pump frequency observed at each panel P-mode.
+// P-05 and P-07 had no settled interval in this capture. The configured pump delivers 22 ml/1000 strokes.
+const recordedPumpHz=[null,1.60,2.033,2.467,2.900,null,3.766,null,3.089,5.068,5.501];
+const observedFirstRates=new Map();
+let firstRateWindow=null;
+function observeFirstFuel(status,now){
+ const p=status.panel, rate=status.fuel.lph;
+ if(!freshMode(p)||p.state!==3||!Number.isFinite(rate)||rate<=0||
+    (status.heater.targetMode!=null&&status.heater.targetMode!==p.mode)){
+  firstRateWindow=null;
+  return;
+ }
+ if(!firstRateWindow||firstRateWindow.mode!==p.mode||now-firstRateWindow.last>10000||
+    Math.abs(rate-firstRateWindow.rate)>0.015*firstRateWindow.rate){
+  firstRateWindow={mode:p.mode,rate,from:now,last:now};
+  return;
+ }
+ firstRateWindow.last=now;
+ if(now-firstRateWindow.from>=10000)observedFirstRates.set(p.mode,rate);
+}
+function referenceTankHours(index,status){
+ const f=status.fuel, p=status.panel;
+ if(index!==1||!freshMode(p)||f.lph!=null)return null;
+ const mode=p.mode;
+ const rate=observedFirstRates.get(mode)??(recordedPumpHz[mode]*22*3600/1000000);
+ const litres=f.leftL;
+ return Number.isFinite(litres)&&litres>0&&rate>0?litres/rate:null;
+}
+function referenceDuration(hours){
+ const minutes=hours*60;
+ return minutes<1?"< 1 мин":"≈ "+(hours>=10?Math.round(hours)+" ч":fDur(minutes*60).trim());
+}
+function tankForecast(index,status){
+ const hours=referenceTankHours(index,status);
+ if(hours==null)return "";
+ const label=pairEnabled?"Хватит на ":"";
+ return label+referenceDuration(hours)+" · по фену 1, "+formatMode(status.panel.mode);
+}
+function fuelHoursText(index,x){
+ const f=x.fuel;
+ const hrs=f.leftL!=null&&f.lph>0?f.leftL/f.lph:null;
+ const forecast=tankForecast(index,x);
+ return forecast?forecast:hrs!=null?(pairEnabled?"хватит на ~":"~")+(hrs>=10?Math.round(hrs):hrs.toFixed(1))+" ч":
+  !available(index)?"Нет связи с ESP":f.leftL==null?"Остаток неизвестен":"из "+f2(tankLitres[index],1)+" л";
+}
+function renderFuel(x,other){
+ const f=x.fuel;
+ if(!f)return;
+ const canRefill=available(selected);
+ $("#flph").textContent=f2(f.lph,2);
+ $("#fleft").textContent=f2(f.leftL,1);
+ $("#fhours").textContent=fuelHoursText(selected,x);
+ $("#other-hours").textContent=fuelHoursText(1-selected,other);
+ $("#refillBtn").disabled=!canRefill;
+ $("#fsess").textContent=f2(f.sessionL,2);
+ $("#ftoday").textContent=f2(f.todayL,2);
+ $("#ftotal").textContent=f.totalL==null?"":"всего "+f2(f.totalL,1)+" л";
+ $("#fpump").textContent=f.pumpHz==null?"нет данных насоса":f.pumpHz>0?"насос "+f2(f.pumpHz,2)+" Гц":"насос стоит";
+
+}
+async function refill(){
+ const index=selected;
+ try{
+  await api("/api/fuel?device="+index+"&left="+tankLitres[index],{method:"POST"});
+  toast("Фен "+(index+1)+": полный бак, "+tankLitres[index]+" л");refresh();
+ }catch(e){toast(e.message)}
+}
 /* Действие по удержанию: кнопку нужно держать, заполнение показывает прогресс, отпустил раньше — сброс */
 function holdAction(el,ms,fn){let timer=0,raf=0,start=0;
  const set=p=>el.style.setProperty("--p",p+"%");
  const stop=()=>{clearTimeout(timer);cancelAnimationFrame(raf);timer=0;raf=0;start=0;el.classList.remove("filling");set(0)};
  const frame=()=>{if(!start)return;set(Math.min(100,(Date.now()-start)/ms*100));raf=requestAnimationFrame(frame)};
- el.addEventListener("pointerdown",e=>{if(e.button>0)return;e.preventDefault();stop();el.classList.add("filling");start=Date.now();raf=requestAnimationFrame(frame);timer=setTimeout(()=>{stop();fn()},ms)});
+ el.addEventListener("pointerdown",e=>{if(e.button>0||el.disabled)return;e.preventDefault();stop();el.classList.add("filling");start=Date.now();raf=requestAnimationFrame(frame);timer=setTimeout(()=>{stop();fn()},ms)});
  const end=()=>{if(timer)stop()};
  window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);el.addEventListener("pointerleave",end);
+ return stop;
 }
-holdAction($("#refillBtn"),2000,refill);
-async function setLeft(){let v=$("#fsetleft").value;if(v==="")return toast("Введите литры");try{await api("/api/fuel?left="+encodeURIComponent(v),{method:"POST"});toast("Остаток задан");$("#fsetleft").value="";refresh()}catch(e){toast(e.message)}}
+const cancelRefill=holdAction($("#refillBtn"),2000,refill);
+async function setLeft(index){const input=$("#fsetleft-"+index);let v=input.value;if(!v||!input.checkValidity())return toast("Введите остаток от 0 до "+tankLitres[index]+" л");try{await api("/api/fuel?device="+index+"&left="+encodeURIComponent(v),{method:"POST"});toast("Остаток задан");input.value="";refresh()}catch(e){toast(e.message)}}
 // Баннер «фен выключен защитой»: последняя команда — ВЫКЛ от защиты, меньше часа назад, фен не работает
 function protectTitle(r){if(/перегрев/.test(r))return"Фен выключен: перегрев";if(/дольше/.test(r))return"Фен выключен: лимит времени работы";if(/бак пуст/.test(r))return"Фен выключен: бак пуст";if(/^термостат/.test(r))return"Фен выключен термостатом";if(/^таймер/.test(r))return"Фен выключен таймером";return"Фен выключен защитой"}
-function renderProtect(x){
+function renderProtect(x,e,index,onLcd=false){
+ if(index===1){
+  const h=x.heater||{};
+  const stopped=wireOff(x)&&!!h.stopReason;
+  const recentAutoStop=h.last==="off"&&h.agoS!=null&&h.agoS<3600&&/^(защита|термостат|таймер)/i.test(h.stopReason);
+  const off=stopped&&(!onLcd||recentAutoStop);
+  e.style.display=off?"block":"none";
+  e.textContent=off?wireStopText(h.stopReason):"";
+  e.classList.toggle("stop-note",!!off&&!/^защита/i.test(h.stopReason||""));
+  return;
+ }
+ e.classList.remove("stop-note");
  let h=x.heater||{},r=String(h.reason||""),auto=/^(защита|термостат|таймер)/.test(r),show=h.last==="off"&&auto&&h.agoS!=null&&h.agoS<3600&&!h.on;
  let txt=show?"<b>"+protectTitle(r)+"</b><br>"+esc(r.replace(/^(защита|термостат):\s*/,""))+" · "+fmtAgo(h.agoS):"";
- ["#pbanner","#lbanner"].forEach(id=>{let e=$(id);e.style.display=show?"block":"none";e.innerHTML=txt});
+ e.style.display=show?"block":"none";e.innerHTML=txt;
 }
 // ---------- вкладка «Дисплей» ----------
 let dispOn=false;
-function renderDisplay(x){
- let p=x.panel||{},h=x.heater||{},live=p.agoS!=null&&p.agoS<15,st=live?p.state:null;
- dispOn=live?(st===1||st===3):!!h.on;
- $("#lcd").classList.toggle("off",live&&st===5);
- $("#lsig").classList.toggle("on",live);$("#lsrc").textContent=live?"ПРОВОД":"НЕТ СВЯЗИ";
- $("#lnolink").style.display=live?"none":"block";
+function renderTankCaption(caption,detail,index,x,live){
+ const f=x.fuel;
+ const hasLevel=Number.isFinite(f.leftL)&&f.leftL>=0;
+ const reference=referenceTankHours(index,x);
+ const measured=live&&hasLevel&&Number.isFinite(f.lph)&&f.lph>0?f.leftL/f.lph:null;
+ const hours=reference??measured;
+ const source=reference!=null?"по расходу фена 1, "+formatMode(x.panel.mode):"";
+ caption.title=hasLevel?source:"Остаток топлива неизвестен";
+ caption.textContent="л в баке";
+ if(!pairEnabled){
+  if(hours!=null){
+   caption.textContent="л в баке · ~"+(hours>=10?Math.round(hours):hours.toFixed(1))+" ч";
+  }
+  detail.textContent="";
+  detail.title="";
+  return;
+ }
+ let time="—";
+ if(reference!=null)time=referenceDuration(reference)+" · "+source;
+ else if(hasLevel&&f.leftL===0)time="0 мин";
+ else if(measured!=null)time=measured*60<1?"< 1 мин":"≈ "+fDur(measured*3600).trim();
+ detail.textContent="Хватит на "+time;
+ detail.title=source||(time!=="—"?"Запас времени при текущем расходе":
+  !hasLevel?"Остаток топлива неизвестен":!live?"Нет свежих показаний с провода":
+  f.lph===0?"Текущий расход равен нулю":"Расход топлива пока неизвестен");
+}
+// Первый LCD задаёт высоту стойки на обеих вкладках.
+const firstLcd=$("#lcd");
+const secondLcd=firstLcd.cloneNode(true);
+secondLcd.id="second-lcd";
+secondLcd.setAttribute("aria-label","Фен 2");
+secondLcd.querySelector(".lcd-name").textContent="Фен 2";
+for(const node of secondLcd.querySelectorAll("[id]"))node.id="second-"+node.id;
+for(const node of secondLcd.querySelectorAll('[fill^="url(#"]')){
+ node.setAttribute("fill",node.getAttribute("fill").replace("url(#","url(#second-"));
+}
+secondLcd.querySelector(".lcd-pump").hidden=false;
+secondLcd.classList.add("second-lcd");
+secondLcd.setAttribute("aria-hidden","true");
+firstLcd.after(secondLcd);
+const powerPlaceholder=document.createElement("span");
+powerPlaceholder.className="power-placeholder";
+powerPlaceholder.textContent="—";
+powerPlaceholder.setAttribute("aria-label","Уровень мощности неизвестен");
+$("#second-lbars").append(powerPlaceholder);
+function renderLcd(x,index){
+ const prefix=index===0?"":"second-";
+ const field=id=>document.getElementById(prefix+id);
+ const banner=field("lbanner");
+ renderProtect(x,banner,index,true);
+ const peerBanner=document.getElementById(index===0?"second-lother-banner":"lother-banner");
+ renderProtect(x,peerBanner,index,true);
+ if(index===1){
+  let stop="";
+  if(wireOff(x)&&!banner.textContent)stop=x.heater.stopReason?wireStopText(x.heater.stopReason):unknownStopReason;
+  field("stop-info").textContent=stop;
+  $("#feedback-heater").hidden=!pairEnabled;
+  const feedback=$("#second-display-feedback");
+  feedback.hidden=!stop;
+  feedback.toggleAttribute("inert",!pairEnabled&&displayHeater!==1);
+ }
+ const f=x.fuel;
+ field("dlph").textContent=f2(f.lph,2);
+ field("dleft").textContent=Number.isFinite(f.leftL)?f2(f.leftL,1):(pairEnabled||index===1?"—":"--.-");
+ let p=x.panel||{},h=x.heater||{},live=p.wireValid??(h.source==="wire"),st=live?p.state:null;
+ if(index===1)field("lpump").textContent=live&&Number.isFinite(p.pumpHz)?f2(p.pumpHz,2)+" Гц":"—";
+ renderTankCaption(field("dlefth"),field("dtanktime"),index,x,live);
+ const on=live?(st===1||st===3):!!h.on;
+ field("lcd").classList.toggle("off",live&&st===5);
+ field("lsig").classList.toggle("on",live);field("lsrc").textContent=live?"ПРОВОД":"НЕТ СВЯЗИ";
+ field("lnolink").style.display=live?"none":"block";
  let v=live&&typeof p.voltage==="number"?p.voltage:null;
- $("#lvolt").textContent=v?v.toFixed(1)+" V":"--.- V";
- $("#lbatf").setAttribute("width",v?Math.max(1,Math.min(12,(v-11)/(13-11)*12)):0);
- let ls=$("#lstate"),txt="- - -",cls="";
+ field("lvolt").textContent=v?v.toFixed(1)+" V":index===1?"—":"--.- V";
+ field("lbatf").setAttribute("width",v?Math.max(1,Math.min(12,(v-11)/(13-11)*12)):0);
+ let ls=field("lstate"),txt=index===1?"—":"- - -",cls="";
  if(live){if(st===1){txt="РОЗЖИГ";cls="ign"}else if(st===3){txt="РАБОТА"}else if(st===4){txt="CLEAR";cls="clear"}else if(st===5){txt="OFF";cls="offs"}}
  ls.textContent=txt;ls.className="lstate "+cls;
- $("#lchamber").innerHTML=(live&&p.chamberT!=null?p.chamberT:"---")+"<small>°C</small>";
- let rpm=live&&p.fanRpm?p.fanRpm:0,fan=$("#lfan");
- fan.style.setProperty("--fd",(rpm>0?Math.max(.12,90/rpm):1)+"s");fan.classList.toggle("stop",!(live&&(st===1||st===3||st===4)&&rpm>0));
- ["#lfl1","#lfl2","#lfl3"].forEach((id,i)=>$(id).classList.toggle("on",live&&(st===3||(st===1&&p.chamberT>60&&i===1))));
- $("#lplug").classList.toggle("hot",live&&st===1);
- ["#la1","#la2","#la3"].forEach(id=>{let a=$(id);a.classList.toggle("on",live&&(st===3||st===4));a.classList.toggle("warm",st===3);a.classList.toggle("cold",st===4)});
- let lvl=live&&p.level!=null?p.level:(p.mode||0);
- $$("#lbars i").forEach((b,i)=>b.classList.toggle("on",live&&st===3&&i<lvl));
- let pm=v=>"P-"+String(v).padStart(2,"0");
- $("#lmode").textContent=p.mode!=null?(h.targetMode!=null&&h.targetMode!==p.mode?pm(p.mode)+"→"+String(h.targetMode).padStart(2,"0"):pm(p.mode)):"P-??";
- $("#lrpm").textContent=live&&rpm?rpm:"----";
- $("#lgar").textContent=(typeof x.t==="number"?Math.round(x.t):"--")+"°";
- $("#lgarh").textContent="гараж"+(typeof x.h==="number"?" · "+Math.round(x.h)+"%":"");
- $("#ppow").classList.toggle("on",dispOn);
- $("#phint").textContent="⏻ — удерживайте, чтобы "+(dispOn?"выключить":"включить");
+ const chamber=live&&Number.isFinite(p.chamberT)?p.chamberT:(pairEnabled||index===1?"—":"---");
+ field("lchamber").firstChild.nodeValue=String(chamber);
+ let rpm=live&&p.fanRpm?p.fanRpm:0,fan=field("lfan");
+ fan.style.setProperty("--fd",(rpm>0?Math.max(.12,90/rpm):1)+"s");fan.classList.toggle("stop",!(live&&rpm>0&&(index===1||st===1||st===3||st===4)));
+ ["lfl1","lfl2","lfl3"].forEach((id,i)=>field(id).classList.toggle("on",live&&(st===3||(st===1&&p.chamberT>60&&i===1))));
+ field("lplug").classList.toggle("hot",live&&st===1);
+ ["la1","la2","la3"].forEach(id=>{let a=field(id);a.classList.toggle("on",live&&(st===3||st===4));a.classList.toggle("warm",st===3);a.classList.toggle("cold",st===4)});
+ const bars=field("lbars");
+ if(index===1)bars.classList.toggle("power-unknown",p.level==null);
+ const lvl=p.level??(index===0?p.mode:0);
+ bars.querySelectorAll("i").forEach((b,i)=>b.classList.toggle("on",live&&st===3&&i<lvl));
+ field("lmode").textContent=p.mode!=null?(h.targetMode!=null&&h.targetMode!==p.mode?formatMode(p.mode)+"→"+String(h.targetMode).padStart(2,"0"):formatMode(p.mode)):(index===0?"P-??":"—");
+ const showZeroRpm=pairEnabled||index===1;
+ const hasRpm=live&&Number.isFinite(p.fanRpm)&&(showZeroRpm||p.fanRpm!==0);
+ field("lrpm").textContent=hasRpm?p.fanRpm:(showZeroRpm?"—":"----");
+ field("lgar").textContent=(typeof x.t==="number"?Math.round(x.t):"--")+"°";
+ field("lgarh").textContent="гараж"+(typeof x.h==="number"?" · "+Math.round(x.h)+"%":"");
+ return on;
 }
-(function(){let pb=$("#ppow"),tm=null;
- const start=e=>{e.preventDefault();pb.classList.add("holding");tm=setTimeout(()=>{pb.classList.remove("holding");tm=null;if(navigator.vibrate)navigator.vibrate(30);cmd(dispOn?"off":"on")},600)};
- const stop=()=>{if(tm){clearTimeout(tm);tm=null}pb.classList.remove("holding")};
- pb.addEventListener("touchstart",start,{passive:false});pb.addEventListener("mousedown",start);
- ["touchend","touchcancel","mouseup","mouseleave"].forEach(ev=>pb.addEventListener(ev,stop));
- $("#pup").onclick=()=>cmd("up",$("#pup"));$("#pdown").onclick=()=>cmd("down",$("#pdown"));})();
+function fitDisplay(){
+ const display=$("#display");
+ if(!display.classList.contains("active"))return;
+ // Measure at the original size before fitting the whole panel on a short viewport.
+ display.style.zoom="";
+ display.style.width="";
+ const stack=firstLcd.parentElement;
+ if(stack.classList.contains("linked")){
+  // Keep the controls at the individual display's height when both columns fit.
+  stack.classList.remove("linked");
+  stack.style.setProperty("--single-lcd-height",stack.offsetHeight+"px");
+  stack.classList.add("linked");
+ }
+ const width=display.clientWidth;
+ const height=display.offsetHeight;
+ const available=$(".tabs").getBoundingClientRect().top-display.offsetTop-8;
+ if(height>available&&available>0){
+  display.style.width=width+"px";
+  display.style.zoom=String(available/height);
+ }
+}
+window.addEventListener("resize",fitDisplay);
+function renderDisplay(x){
+ const second=displayHeater===1;
+ const firstOn=renderLcd(second?view(0):x,0);
+ const secondOn=renderLcd(second?x:view(1),1);
+ dispOn=second?secondOn:firstOn;
+ if(second && available(1) && x.panel?.wireValid && x.panel.state==null)dispOn=true; // Unknown phase permits only an explicit stop.
+ $("#ppow").disabled=!canCommand(displayHeater,dispOn?"off":"on");
+ $("#pup").disabled=$("#pdown").disabled=!canCommand(displayHeater,"up");
+ if(pairEnabled){
+  dispOn=indices.some(i=>pairMayStop(i,pairPanel(i))||running(pairPanel(i).state));
+  $("#ppow").disabled=!pairReady(dispOn?"off":"on",homeHeater());
+  $("#pup").disabled=!pairReady("up",homeHeater());
+  $("#pdown").disabled=!pairReady("down",homeHeater());
+ }
+ firstLcd.parentElement.classList.toggle("linked",pairEnabled);
+ firstLcd.parentElement.classList.toggle("show-second",!pairEnabled&&second);
+ firstLcd.setAttribute("aria-hidden",String(!pairEnabled&&second));
+ secondLcd.setAttribute("aria-hidden",String(!pairEnabled&&!second));
+ $("#ppow").classList.toggle("on",dispOn);
+ let hint="⏻ — удерживайте, чтобы "+(dispOn?"выключить":"включить")+(pairEnabled?" оба":"");
+ if($("#ppow").disabled){
+  if(pairEnabled)hint="Ожидаю готовности фенов к общей команде";
+  else if(x.panel?.state===4)hint="Идёт продувка";
+  else if(x.tx?.active)hint="Передача команды…";
+  else hint="Нет подтверждённого состояния фена";
+ }
+ $("#phint").textContent=hint;
+ fitDisplay();
+}
+function displayCommand(command){
+ if(!$("#display").classList.contains("active"))return;
+ if(pairEnabled)return sendPair(command,homeHeater());
+ commandDevice(displayHeater,command).catch(error=>toast(error.message));
+}
+const powerButton=$("#ppow");
+let displayHoldTimer;
+function cancelDisplayHold(){
+ clearTimeout(displayHoldTimer);
+ displayHoldTimer=null;
+ powerButton.classList.remove("holding");
+}
+powerButton.addEventListener("pointerdown",event=>{
+ if(event.button!==0||displayHoldTimer||powerButton.disabled)return;
+ event.preventDefault();
+ const command=dispOn?"off":"on";
+ powerButton.classList.add("holding");
+ displayHoldTimer=setTimeout(()=>{
+  cancelDisplayHold();
+  if(dispOn!==(command==="off"))return;
+  if(navigator.vibrate)navigator.vibrate(30);
+  displayCommand(command);
+ },600);
+});
+for(const event of ["pointerup","pointercancel","blur"])window.addEventListener(event,cancelDisplayHold);
+powerButton.addEventListener("pointerleave",cancelDisplayHold);
+$("#pup").onclick=()=>displayCommand("up");
+$("#pdown").onclick=()=>displayCommand("down");
 // ---------- Доступ через интернет: страница открыта с GitHub Pages (https) ----------
 // Та же страница; вместо прямых запросов к плате — запросы через MQTT-брокер (wss, логин/пароль).
 // Логин и пароль брокера хранятся только в этом телефоне (localStorage).
-const REMOTE=location.protocol==="https:";
-let MQ=null,PFX="",LAST=null,LAST_T=0,RPC={},mqWait=[],mqOnline=null;
+
+
 function mqCfg(){try{return JSON.parse(localStorage.getItem("ghMqtt")||"null")}catch(e){return null}}
 function showSetup(msg){let c=mqCfg()||{};$("#rhost").value=c.host||"m5.wqtt.ru";$("#rport").value=c.port||16075;$("#ruser").value=c.user||"";$("#rpass").value="";$("#rmsg").textContent=msg||"";$("#rsetup").style.display="flex"}
 function saveSetup(){let host=$("#rhost").value.trim().replace(/^\w+:\/\//,"").replace(/[:\/].*$/,""),user=$("#ruser").value.trim(),pass=$("#rpass").value||((mqCfg()||{}).pass)||"";
  if(!host||!user){$("#rmsg").textContent=!host?"Впишите адрес брокера":"Впишите пользователя брокера (u_…)";return}
  let port=parseInt($("#rport").value)||16075;
  try{localStorage.setItem("ghMqtt",JSON.stringify({host,port,user,pass}))}catch(e){$("#rmsg").textContent="Браузер не дал сохранить настройки";return}
- $("#rsetup").style.display="none";if(MQ){try{MQ.end(true)}catch(e){}MQ=null}mqConnect()}
+ $("#rsetup").style.display="none";observedFirstRates.clear();firstRateWindow=null;if(MQ){mqDisconnect(MQ,"Подключение к брокеру изменено");try{MQ.end(true)}catch(e){}MQ=null}mqConnect()}
 function loadMqttLib(){return new Promise((res,rej)=>{if(window.mqtt)return res();let s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";s.onload=res;s.onerror=()=>rej(Error("Не загрузилась библиотека MQTT"));document.head.appendChild(s)})}
-async function mqConnect(){let c=mqCfg();if(!c){showSetup();return}
+const REMOTE=location.protocol==="https:" || location.protocol==="file:";
+const topics=["garage/heater","garage/heater2"];
+const devices=topics.map(()=>({status:null,config:null,history:null,historyAt:0,seen:0,subscribed:false,online:null,loading:false}));
+let localDevice=null, selected=0, MQ=null, commonIndex=0, team="both", targetBusy=false;
+const requests=new Map();
+function view(index){
+ const d=devices[index];
+ return d.status && Date.now()-d.seen<10000 ? d.status : {heater:{known:false},panel:{},fuel:{},wifi:{}};
+}
+function available(index){return !!view(index).heater && !!devices[index].status && Date.now()-devices[index].seen<10000}
+function canCommand(index,command){
+ if(!available(index))return false;
+ const x=view(index), p=x.panel||{};
+ if(x.tx?.active)return false;
+ if(index===0)return command!=="on" || p.state!==4;
+ if(!p.wireValid)return false;
+ if(command==="on")return p.state===5;
+ if(command==="off")return p.state!==5;
+ return p.modeFresh && Number.isInteger(p.mode);
+}
+const homeHero=$("#home .hero");
+let heroWidth;
+window.addEventListener("resize",()=>{
+ if(homeHero.offsetWidth!==heroWidth)homeHero.style.minHeight="";
+});
+function selectHeater(index){
+ if(selected===index)return;
+ if(homeHero.offsetHeight){
+  heroWidth=homeHero.offsetWidth;
+  homeHero.style.minHeight=homeHero.getBoundingClientRect().height+"px";
+ }
+ cancelDisplayHold();cancelRefill();
+ selected=index;
+ for(const b of $$('[data-heater]')){
+  const active=Number(b.dataset.heater)===index;
+  b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+ }
+ const device=devices[index];
+ const elapsed=(Date.now()-device.historyAt)/1000;
+ S.hist=available(index)&&device.history&&elapsed<60?{...device.history,age:(device.history.age||0)+Math.floor(elapsed)}:null;
+ ST.long=null;ST.longAt=0;draw();
+ repaint();history();
+}
+for(const b of $$('[data-heater]'))b.onclick=()=>selectHeater(Number(b.dataset.heater));
+function repaint(){
+ renderStatus(view(selected));
+ renderPair();
+ if($("#settings").classList.contains("active"))renderSystem();
+ for(const i of [0,1]){
+  const configReady=available(i)&&!!devices[i].config;
+  for(const el of $$('[data-rules="'+i+'"] button,[data-rules="'+i+'"] input,[data-rules="'+i+'"] select'))el.disabled=!configReady;
+  for(const el of $$('#heater-settings-'+i+' input,#heater-settings-'+i+' button'))el.disabled=!configReady;
+ }
+ const offline=$("#offline");
+ offline.style.display=available(selected)?"none":"block";
+ offline.firstChild.textContent="Фен "+(selected+1)+" · "+connectionMessage(selected)+" ";
+}
+function acceptStatus(index,data){
+ if(!data || !data.heater || !data.panel || !data.fuel || (data.heaterId??1)!==index+1)return false;
+ const d=devices[index];
+ const first=!d.status;
+ // Старые ESP могут сообщать прежнюю ёмкость бака.
+ data.fuel.tankL=tankLitres[index];
+ if(data.fuel.leftL>tankLitres[index])data.fuel.leftL=tankLitres[index];
+ d.status=data;d.seen=Date.now();d.online=true;
+ if(index===0)observeFirstFuel(data,d.seen);
+ if(first && index===selected)history();
+ if(!d.config&&!d.loading)loadConfig(index);
+ repaint();
+ return true;
+}
+function invalidate(index){
+ if(index===0)firstRateWindow=null;
+ if(pairAction){
+  cancelPairAction();
+  const message="Связь с феном "+(index+1)+" прервана";
+  toast(message);
+ }
+ const d=devices[index];d.status=null;d.seen=0;d.config=null;d.history=null;d.online=false;
+ if(index===commonIndex)S.config=null;
+ for(const req of [...requests.values()])if(req.index===index)req.finish(Error("Связь с ESP прервана"));
+ repaint();
+}
+async function loadConfig(index){
+ const d=devices[index];d.loading=true;
+ try{
+  const c=await deviceApi(index,"/api/config");
+  if(!available(index))return;
+  d.config=c;fillRules(index,c);
+  if(index===commonIndex)renderConfig(c);
+  if(index===0)setInput("holdMs",c.holdMs);
+  const tz=-new Date().getTimezoneOffset();
+  if(!view(index).time?.valid||c.tz!==tz)
+   await deviceApi(index,"/api/time?epoch="+Math.floor(Date.now()/1000)+"&tz="+tz,{method:"POST"});
+ }catch(e){if(d.config==null)$("#timers-"+index).textContent=e.message}
+ finally{d.loading=false}
+}
+function fillRules(index,c){
+ for(const el of $$('[data-rules="'+index+'"] [data-rule]')){
+  if(el.matches("button"))el.classList.toggle("on",el.dataset.rule==="safeOn"?c.safeOn!==false:!!c[el.dataset.rule]);
+  else setInput(el.id,c[el.dataset.rule]);
+ }
+ renderTimers(index,c.timers||[]);
+}
+const configWrites=[Promise.resolve(),Promise.resolve()];
+function writeRules(index,patch){
+ if(!available(index))return Promise.reject(Error("Фен "+(index+1)+": нет связи с ESP"));
+ const task=configWrites[index].then(()=>writeDeviceConfig(index,patch));
+ configWrites[index]=task.catch(()=>{});
+ return task;
+}
+async function writeDeviceConfig(index,patch){
+ await deviceApi(index,"/api/config",{method:"POST",body:JSON.stringify(patch)});
+ const c=await deviceApi(index,"/api/config");
+ devices[index].config=c;fillRules(index,c);
+}
+function connectionMessage(index){
+ const device=devices[index];
+ if(!REMOTE)return "Нет связи с платой";
+ if(device.linkError)return device.linkError;
+ if(!MQ?.connected)return "Нет связи с брокером";
+ if(!device.subscribed)return "Ожидаю подписку на данные платы";
+ if(device.online===false)return "Плата в гараже не в сети (нет интернета или питания)";
+ return "Плата не ответила через интернет";
+}
+function mqDisconnect(client,message){
+ if(client!==MQ)return;
+ for(const req of [...requests.values()])req.finish(Error(message));
+ devices.forEach((d,i)=>{d.subscribed=false;d.linkError=message;invalidate(i)});
+}
+async function mqConnect(){
+ const c=mqCfg();
+ if(!c){showSetup();return}
  try{await loadMqttLib()}catch(e){toast(e.message);return}
- PFX="garage/heater";
- let pt=c.port||443;MQ=mqtt.connect(pt==443?"wss://"+c.host:"wss://"+c.host+":"+pt+"/mqtt",{username:c.user,password:c.pass,clientId:"web-"+Math.random().toString(16).slice(2,10),reconnectPeriod:4000,connectTimeout:10000,clean:true});
- MQ.on("connect",()=>{MQ.subscribe([PFX+"/status",PFX+"/resp",PFX+"/online"]);mqWait.splice(0).forEach(f=>f())});
- MQ.on("error",e=>{if(/auth|authoriz|bad user|password/i.test(String(e&&e.message))){try{MQ.end(true)}catch(_){}MQ=null;showSetup("Брокер не принял логин или пароль")}});
- MQ.on("message",(t,m)=>{let s=m.toString();
-  if(t===PFX+"/online"){mqOnline=s==="1";updRemoteBanner();return}
-  let j;try{j=JSON.parse(s)}catch(e){return}
-  if(t===PFX+"/status"){LAST=j;LAST_T=Date.now();try{renderStatus(j)}catch(e){}updRemoteBanner()}
-  else if(t===PFX+"/resp"&&RPC[j.id]){let r=RPC[j.id];delete RPC[j.id];clearTimeout(r.t);(j.code>=400||(j.body&&j.body.error))?r.rej(Error((j.body&&j.body.error)||"Ошибка")):r.res(j.body)}})}
-function mqReady(){return new Promise(res=>{if(MQ&&MQ.connected)return res();mqWait.push(res)})}
-function updRemoteBanner(){let o=$("#offline");if(mqOnline===false){o.style.display="block";o.firstChild.textContent="Плата в гараже не в сети (нет интернета или питания) "}}
-async function apiRemote(url,opt){
- let u=new URL(url,"http://x"),p=u.pathname,q={};u.searchParams.forEach((v,k)=>q[k]=v);
- let m=(opt&&opt.method)||"GET",b=(opt&&opt.body)||null;
- if(p==="/api/status"&&m==="GET"&&LAST&&Date.now()-LAST_T<9000)return LAST;
- await mqReady();
- return new Promise((res,rej)=>{let id=Math.random().toString(36).slice(2,10);
-  let t=setTimeout(()=>{delete RPC[id];rej(Error("Плата не ответила через интернет"))},15000);
-  RPC[id]={res,rej,t};MQ.publish(PFX+"/req",JSON.stringify({id,p,m,q,b}))})}
-async function api(url,opt){return REMOTE?apiRemote(url,opt):apiLocal(url,opt)}
+ const port=c.port||443;
+ let brokerError="";
+ const client=MQ=mqtt.connect("wss://"+c.host+(port==443?"":":"+port+"/mqtt"),{
+  username:c.user,password:c.pass,clientId:"web-"+Math.random().toString(36).slice(2),
+  clean:true,queueQoSZero:false,resubscribe:false,reconnectPeriod:4000,connectTimeout:10000
+ });
+ client.on("connect",()=>{
+  if(MQ!==client)return;
+  brokerError="";
+  for(const device of devices){device.linkError="";device.online=null}
+  topics.forEach((root,i)=>client.subscribe(["/online","/status","/resp"].map(s=>root+s),(err,grants)=>{
+   if(MQ!==client||!client.connected)return;
+   devices[i].subscribed=!err && grants?.length===3 && grants.every(g=>g.qos<128);
+   if(devices[i].subscribed)refreshDevice(i);
+   else {devices[i].linkError="Брокер не разрешил подписку";invalidate(i);toast("Фен "+(i+1)+": "+devices[i].linkError)}
+  }));
+ });
+ client.on("close",()=>mqDisconnect(client,brokerError||"Соединение с брокером прервано"));
+ client.on("error",e=>{
+  if(client!==MQ)return;
+  if(/timeout|timed out/i.test(e.message))brokerError="Брокер не ответил вовремя";
+  if(/auth|authoriz|bad user|password/i.test(e.message)){
+   mqDisconnect(client,"Брокер не принял логин или пароль");MQ=null;client.end(true);showSetup("Брокер не принял логин или пароль");
+  }
+ });
+ client.on("message",(topic,bytes,packet)=>{
+  if(client!==MQ)return;
+  const slash=topic.lastIndexOf("/"), index=topics.indexOf(topic.slice(0,slash)), kind=topic.slice(slash+1);
+  if(index<0)return;
+  const data=bytes.toString();
+  if(kind==="online"){if(data==="0")invalidate(index);else devices[index].online=true;return}
+  if(packet?.retain)return;
+  let msg;try{msg=JSON.parse(data)}catch{return}
+  if(kind==="status")acceptStatus(index,msg);
+  if(kind==="resp"){
+   const req=requests.get(msg.id);
+   if(req?.index===index)req.finish(msg.code>=400||msg.body?.error?Error(msg.body?.error||"Ошибка ESP"):null,msg.body);
+  }
+ });
+}
+function rpc(index,url,opt){
+ const client=MQ, d=devices[index];
+ if(!client?.connected||!d.subscribed||d.online===false || (opt.method==="POST"&&!available(index)))
+  throw Error("Фен "+(index+1)+": "+connectionMessage(index));
+ const id=crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now();
+ const message={id,p:url.pathname,m:opt.method||"GET",q:Object.fromEntries(url.searchParams),b:opt.body||null};
+ if(index===1 && message.m==="POST")message.session=d.status?.cloud?.session;
+ return new Promise((resolve,reject)=>{
+  function finish(error,body){
+   clearTimeout(timer);requests.delete(id);
+   if(error)reject(error);else resolve(body);
+  }
+  const timer=setTimeout(()=>finish(Error("Фен "+(index+1)+": плата не ответила через интернет")),7000);
+  requests.set(id,{index,finish});
+  client.publish(topics[index]+"/req",JSON.stringify(message),{qos:0,retain:false},
+   err=>{if(err&&requests.has(id))finish(err)});
+ });
+}
+async function deviceApi(index,path,opt={}){
+ const url=new URL(path,"http://esp.local");
+ url.searchParams.delete("device");
+ if(REMOTE)return rpc(index,url,opt);
+ if(index!==localDevice)throw Error("Откройте приложение GitHub Pages для доступа к обеим ESP");
+ return apiLocal(url.pathname+url.search,opt);
+}
+function api(path,opt){
+ const url=new URL(path,"http://esp.local");
+ const index=url.searchParams.has("device")?Number(url.searchParams.get("device")):selected;
+ return deviceApi(index,path,opt);
+}
+const polling=[false,false];
+async function refreshDevice(index){
+ if(polling[index]||(!REMOTE&&index!==localDevice))return;
+ if(REMOTE&&(!devices[index].subscribed||devices[index].online===false))return;
+ polling[index]=true;
+ try{acceptStatus(index,await deviceApi(index,"/api/status"))}
+ catch(e){if(!available(index)&&devices[index].status){devices[index].status=null;devices[index].config=null}}
+ finally{polling[index]=false;repaint()}
+}
+function refresh(){for(let i=0;i<2;i++)if(!REMOTE||!available(i))refreshDevice(i);repaint()}
+async function boot(){
+ if(REMOTE){if(!MQ)await mqConnect();refresh();return}
+ try{
+  const s=await apiLocal("/api/status");
+  localDevice=s.heaterId===2?1:0;commonIndex=localDevice;team=String(localDevice+1);
+  selectHeater(localDevice);acceptStatus(localDevice,s);
+  for(const a of $$('#settings a[href="/update"]'))a.hidden=!a.closest('#heater-settings-'+localDevice);
+ }catch(e){repaint()}
+}
+function usesSharedTarget(i,which){return which==="both"||which===String(i+1)}
+function targetView(){
+ const targets=devices.map((d,i)=>available(i)?d.status.target:null);
+ const enabled=targets.map(t=>!!t?.on);
+ const actual=enabled[0]&&enabled[1]?"both":enabled[0]?"1":enabled[1]?"2":team;
+ const primary=targets[actual==="2"?1:0]||targets.find(Boolean)||{};
+ return {on:enabled.some(Boolean),team:actual,t:primary.t,
+  heaters:targets.map((target,i)=>target?{...target,phase:view(i).panel?.stateName}:null)};
+}
+async function updateTarget(which,on,temperature,previous=targetView()){
+ if(targetBusy)return;
+ targetBusy=true;
+ try{
+  const updates=[];
+  for(const i of [0,1]){
+   const participates=usesSharedTarget(i,which);
+   const shouldRemove=previous.on && usesSharedTarget(i,previous.team) && !participates;
+   if(!participates&&!shouldRemove)continue;
+   const patch={tgtOn:on&&participates};
+   if(participates && Number.isFinite(temperature))patch.tgtT=temperature;
+   updates.push((async()=>{
+    await deviceApi(i,"/api/config",{method:"POST",body:JSON.stringify(patch)});
+    acceptStatus(i,await deviceApi(i,"/api/status"));
+   })());
+  }
+  const results=await Promise.allSettled(updates);
+  const errors=results.filter(r=>r.status==="rejected").map(r=>r.reason.message);
+  if(errors.length)toast(errors.join(" · "));
+ }finally{targetBusy=false;repaint()}
+}
+for(const b of $$("[data-heat-team]"))b.onclick=()=>{
+ const previous=targetView();team=b.dataset.heatTeam;
+ if(previous.on)updateTarget(team,true,previous.t,previous);
+ else repaint();
+};
+function toggleTarget(){const t=targetView();team=t.team;updateTarget(t.team,!t.on,t.t,t)}
+function setTarget(el){
+ if(!el.checkValidity()||!Number.isFinite(el.valueAsNumber)){repaint();return}
+ const t=targetView();updateTarget(t.team,t.on,el.valueAsNumber,t);
+}
+async function commandDevice(index,command){
+ if(!canCommand(index,command))throw Error("Фен "+(index+1)+": команда сейчас недоступна");
+ await deviceApi(index,"/api/cmd?c="+command,{method:"POST"});
+ refreshDevice(index);
+}
+function pairPanel(i){return view(i).panel||{}}
+function pairMayStop(i,p){return canCommand(i,"off")&&(!p.wireValid||(p.state!==4&&p.state!==5))}
+async function pairPower(i,command){await commandDevice(i,command)}
+async function pairSetLevel(i,level){
+ const x=view(i),p=x.panel;
+ if(!p?.wireValid||!p.modeFresh)throw Error("нет свежей ступени");
+ if(p.mode===level&&(x.heater.targetMode==null||x.heater.targetMode===level))return "уже "+formatMode(level);
+ if(x.heater.absoluteMode){
+  await deviceApi(i,"/api/mode?level="+level,{method:"POST"});
+ }else if(i===0&&REMOTE&&MQ?.connected&&available(i)){
+  // В установленной прошивке первого фена абсолютная ступень уже доступна через MQTT.
+  await new Promise((resolve,reject)=>MQ.publish(topics[i]+"/alice/level/set",String(level),
+   {qos:0,retain:false},error=>error?reject(error):resolve()));
+ }else throw Error("требуется обновление прошивки ESP");
+ refreshDevice(i);
+ return "запрошен "+formatMode(level);
+}
+function homeHeater(){return selected}
+function pairCanStart(i){return canCommand(i,"on")}
+function pairTargetSettled(i,level){return view(i).heater.targetMode==null||view(i).heater.targetMode===level}
+function updatePairScreen(){repaint()}
+let lastPairPoll=0;
+function pollPair(){
+ if(Date.now()-lastPairPoll<1200)return;
+ lastPairPoll=Date.now();
+ for(const i of [0,1])refreshDevice(i);
+}
+let pairEnabled=false, pairAction="", pairGeneration=0;
+try{pairEnabled=localStorage.getItem("garage-heater.linked-manual")==="on"}catch{}
+const indices=[0,1];
+function running(state){return state===1||state===3}
+function freshMode(p){return p.wireValid&&p.modeFresh&&Number.isInteger(p.mode)&&p.mode>=1&&p.mode<=10}
+function referenceIndex(panels,selectedIndex){
+ const active=indices.filter(i=>running(panels[i].state));
+ return active.length===1?active[0]:selectedIndex;
+}
+function pairReady(command,selectedIndex){
+ const panels=indices.map(pairPanel);
+ if(command==="off")return pairAction!=="off"&&panels.some((p,i)=>pairMayStop(i,p));
+ if(pairAction)return false;
+ if(command==="on")return panels.every((p,i)=>p.wireValid&&(running(p.state)||(p.state===5&&pairCanStart(i))))&&panels.some(p=>p.state===5);
+ if(!panels.every(freshMode))return false;
+ const mode=panels[referenceIndex(panels,selectedIndex)].mode;
+ if(command==="up")return mode<10;
+ if(command==="down")return mode>1;
+ return false;
+}
+function rememberPair(enabled){
+ try{localStorage.setItem("garage-heater.linked-manual",enabled?"on":"off")}catch{}
+}
+function cancelPairAction(){
+ ++pairGeneration;
+ if(pairAction==="link"){pairEnabled=false;rememberPair(false)}
+ pairAction="";
+}
+function renderPair(){
+ renderDisplayTabs();
+ const toggle=$("#pair-toggle");
+ toggle.classList.toggle("on",pairEnabled);
+ toggle.setAttribute("aria-pressed",String(pairEnabled));
+ toggle.setAttribute("aria-busy",String(pairAction==="link"));
+}
+async function waitPair(id,condition){
+ const deadline=Date.now()+25000;
+ while(id===pairGeneration&&Date.now()<deadline){
+  const panels=indices.map(pairPanel);
+  if(!panels.every(p=>p.wireValid))throw Error("Пропала связь с феном");
+  if(condition(panels))return;
+  pollPair();
+  await new Promise(resolve=>setTimeout(resolve,350));
+ }
+ throw Error(id===pairGeneration?"Фены не подтвердили команду вовремя":"Команда отменена");
+}
+async function changeBoth(action){
+ const results=await Promise.allSettled(indices.map(action));
+ const summary=results.map((r,i)=>"Фен "+(i+1)+" — "+(r.status==="fulfilled"?r.value:r.reason.message)).join(" · ");
+ if(results.some(r=>r.status==="rejected"))throw Error(summary);
+ return summary;
+}
+async function alignModes(level,id){
+ toast("Выравниваю ступень до "+formatMode(level)+"…");
+ await changeBoth(i=>pairSetLevel(i,level));
+ await waitPair(id,panels=>panels.every((p,i)=>freshMode(p)&&p.mode===level&&pairTargetSettled(i,level)));
+}
+async function switchPairPower(command){
+ return changeBoth(async i=>{
+  const p=pairPanel(i);
+  if(command==="on"&&p.wireValid&&running(p.state))return "уже включён";
+  if(command==="off"&&p.wireValid&&(p.state===4||p.state===5))return p.state===4?"идёт продувка":"уже выключен";
+  if(command==="on"&&(!p.wireValid||p.state!==5))throw Error("пуск сейчас недоступен");
+  await pairPower(i,command);
+  return command==="on"?"пуск отправлен":"остановка отправлена";
+ });
+}
+async function sendPair(command,selectedIndex=homeHeater()){
+ const link=command==="link";
+ const panels=indices.map(pairPanel);
+ if(link){
+  if(pairAction||pairEnabled)return;
+  if(!panels.every(p=>freshMode(p)&&(p.state===5||running(p.state)))){
+   const reason=panels.some(p=>p.state===4)?"Дождитесь завершения продувки":"Для синхронизации нужны состояние и ступень обоих фенов";
+   toast(reason);
+   return;
+  }
+  pairEnabled=true;
+ }else if(!pairEnabled||!pairReady(command,selectedIndex))return;
+ const replacingLink=pairAction==="link";
+ const id=++pairGeneration;
+ pairAction=command;
+ updatePairScreen();
+ try{
+  if(link){
+   const mode=panels[referenceIndex(panels,selectedIndex)].mode;
+   const startNeeded=panels.some(p=>running(p.state))&&panels.some(p=>p.state===5);
+   await alignModes(mode,id);
+   if(id!==pairGeneration)return;
+   if(!startNeeded&&indices.some(i=>{
+    const state=pairPanel(i).state;
+    return panels[i].state===5?state!==5:!running(state);
+   }))throw Error("Состояние фена изменилось во время синхронизации");
+   if(startNeeded){
+    // Power commands on the ESP clear pending level adjustments. Wait for the
+    // observed level and the end of radio transmission before issuing a start.
+    await waitPair(id,current=>{
+     if(current.some((p,i)=>running(p.state)!==running(panels[i].state)||(!running(p.state)&&p.state!==5)))
+      throw Error("Состояние фена изменилось во время синхронизации");
+     return current.every((p,i)=>p.state!==5||pairCanStart(i));
+    });
+    if(id!==pairGeneration)return;
+    toast("Ступень согласована. Включаю выключенный фен…");
+    await switchPairPower("on");
+    await waitPair(id,current=>current.every(p=>running(p.state)&&freshMode(p)&&p.mode===mode));
+   }
+   if(id!==pairGeneration)return;
+   rememberPair(true);
+   toast("Оба фена синхронизированы · "+formatMode(mode));
+  }else if(command==="on"||command==="off"){
+   const result=await switchPairPower(command);
+   if(id!==pairGeneration)return;
+   toast(result);
+   if(command==="on"){
+    await waitPair(id,current=>current.every(p=>running(p.state)));
+    if(id===pairGeneration)toast("Оба фена включены");
+   }
+  }else{
+   const mode=panels[referenceIndex(panels,selectedIndex)].mode;
+   const target=mode+(command==="up"?1:-1);
+   await alignModes(target,id);
+   if(id===pairGeneration)toast("Оба фена · "+formatMode(target));
+  }
+ }catch(error){
+  if(id===pairGeneration){
+   if(link){pairEnabled=false;rememberPair(false)}
+   toast(error.message);
+  }
+ }finally{
+  if(id===pairGeneration){if(replacingLink){pairEnabled=false;rememberPair(false)}pairAction="";updatePairScreen()}
+ }
+}
+$("#pair-toggle").onclick=()=>{
+ cancelDisplayHold();
+ if(!pairEnabled)return sendPair("link");
+ cancelPairAction();pairEnabled=false;rememberPair(false);
+ updatePairScreen();
+};
+renderPair();
+
+
 function renderCloud(c){let e=$("#cloudst");if(!e)return;
- if(REMOTE){e.textContent="Вы подключены через интернет ("+((mqCfg()||{}).host||"")+")";return}
+ if(REMOTE){e.textContent=available(selected)?"Вы подключены через интернет ("+((mqCfg()||{}).host||"")+")":"Фен "+(selected+1)+" · "+connectionMessage(selected);return}
  if(!c||!c.configured){e.textContent="Не настроено. Нужны домашний Wi‑Fi (ниже) и облачный MQTT-брокер (wqtt.ru).";return}
  e.textContent=c.connected?"✓ Плата подключена к брокеру — доступ через интернет работает":"⚠ "+(c.error||"не подключено")}
 function fillMqtt(c){if($("#mhost")){$("#mhost").value=c.mqttHost||"m5.wqtt.ru";$("#mport").value=c.mqttHost?(c.mqttPort||16073):16073;$("#muser").value=c.mqttUser||""}}
-async function saveMqtt(){try{await api("/api/mqtt?host="+encodeURIComponent($("#mhost").value)+"&port="+encodeURIComponent($("#mport").value)+"&user="+encodeURIComponent($("#muser").value)+"&pass="+encodeURIComponent($("#mpass").value),{method:"POST"});$("#mpass").value="";toast("Сохранено, подключаюсь…")}catch(e){toast(e.message)}}
-if(REMOTE){document.documentElement.classList.add("remote");mqConnect()}
-async function remeasure(){try{await api("/api/panel?remeasure=1",{method:"POST"});toast("Определяю протокол, ~10 с");diag()}catch(e){toast(e.message)}}
+async function saveMqtt(){try{await deviceApi(localDevice,"/api/mqtt?host="+encodeURIComponent($("#mhost").value)+"&port="+encodeURIComponent($("#mport").value)+"&user="+encodeURIComponent($("#muser").value)+"&pass="+encodeURIComponent($("#mpass").value),{method:"POST"});$("#mpass").value="";toast("Сохранено, подключаюсь…")}catch(e){toast(e.message)}}
+if(REMOTE)document.documentElement.classList.add("remote");
+async function remeasure(){try{await deviceApi(0,"/api/panel?remeasure=1",{method:"POST"});toast("Определяю протокол, ~10 с");diag()}catch(e){toast(e.message)}}
 setInterval(()=>{if($("#settings").classList.contains("active"))diag()},3000);
 setInterval(refresh,2000);setInterval(history,60000);boot();
 </script>
