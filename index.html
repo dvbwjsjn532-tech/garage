@@ -152,11 +152,9 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
 .linked .lcd-tank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
 .linked .lcd-tank b{grid-area:1/2;text-align:right}
 .linked .lcd-tank span{grid-area:1/1}
-.lcd-pump:not([hidden]){display:block;color:#a6b6c5;font-size:11px;font-variant-numeric:tabular-nums}
 .linked .second-lcd .lcd-fuel>.lcell:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px}
 .linked .second-lcd .lcd-fuel>.lcell:first-child b{grid-area:1/2}
 .linked .second-lcd .lcd-fuel>.lcell:first-child span{grid-area:1/1}
-.linked .lcd-pump{grid-column:1/-1;text-align:left}
 .linked .lcd-tank .tank-time{display:block;grid-area:2/1/3/3;text-align:left;margin:0}
 .linked .nolink{grid-row:11;align-self:start;font-size:10px;letter-spacing:.04em}
 
@@ -389,7 +387,7 @@ canvas{width:100%;height:190px;display:block}.charthead{display:flex;justify-con
    <div class="lcell"><b id="lgar">--°</b><span id="lgarh">гараж</span></div>
   </div>
   <div class="lrow lcd-fuel">
-   <div class="lcell"><b id="dlph">-.--</b><span>л/ч сейчас</span><small class="lcd-pump" hidden>Насос <output id="lpump">—</output></small></div>
+   <div class="lcell"><b id="dlph">-.--</b><span>л/ч сейчас</span></div>
    <div class="lcell lcd-tank"><b id="dleft">--.-</b><span id="dlefth">л в баке</span><small class="tank-time" id="dtanktime"></small></div>
   </div>
   <div class="nolink" id="lnolink">НЕТ СВЯЗИ С ФЕНОМ ПО ПРОВОДУ</div>
@@ -473,14 +471,36 @@ function renderHeaterMessage(x,title,last,run,index){
  last.title=message;
  run.textContent=h.on&&h.runS!=null?"Работает "+Math.floor(h.runS/60)+" мин":"";
 }
+// Older heater 2 firmware already publishes rawPhase. Decode it for display only.
+function displayStatus(index,x){
+ const p=x.panel;
+ if(index!==1 || !p?.wireValid || p.state!=null || !Number.isInteger(p.rawPhase))return x;
+ let state;
+ switch(p.rawPhase){
+  case 0x0201: case 0x0401: case 0x0501: case 0x0701:
+  case 0x0801: case 0x0901: case 0x0A01: case 0x0B01:
+  case 0x0C01: case 0x0E01: case 0x0F01: case 0x1001:
+  case 0x1101: case 0x1301:
+    state=1;break;
+  case 0x1401:
+    state=3;break;
+  case 0x1501: case 0x1601: case 0x1701: case 0x1901:
+    state=4;break;
+  case 0x0000:
+    state=5;break;
+  default:return x;
+ }
+ const name={1:"розжиг",3:"работает",4:"продувка (CLEAR)",5:"выключен"}[state];
+ return {...x,panel:{...p,state,stateName:name},heater:{...x.heater,known:true,on:state===1||state===3,wireState:name}};
+}
 function renderStatus(x){
- S.status=x;$("#temp").textContent=val(x.t);paintTrend(x.t);paintPressForecast(x.p);$("#hum").textContent=val(x.h);paintDew(x.t,x.h);$("#pres").textContent=val(presConv(x.p));$("#presU").textContent=presUnitName();
+ S.status=x;x=displayStatus(selected,x);$("#temp").textContent=val(x.t);paintTrend(x.t);paintPressForecast(x.p);$("#hum").textContent=val(x.h);paintDew(x.t,x.h);$("#pres").textContent=val(presConv(x.p));$("#presU").textContent=presUnitName();
  $("#tempState").textContent=!available(selected)?"Нет данных с платы":x.roomSource==="heater1"?"датчик Фена 1":x.sensors&1?"датчик подключён":"нет датчика";$("#clock").textContent=x.time&&x.time.valid?x.time.local:"—";
  $("#rssi").textContent=x.wifi&&x.wifi.rssi!=null?x.wifi.rssi:"—";$("#wifi").textContent=available(selected)?(x.wifi?.sta?(x.wifi.ip||"домашний Wi‑Fi"):"точка доступа"):"—";
  let h=x.heater||{}, known=h.known, st=$("#state");st.className="status "+(known?(h.on?"":"off"):"unknown");
  st.innerHTML='<i class="dot"></i><span>'+(known?(h.on?"Включён":"Выключен"):"Неизвестно")+"</span>";
  renderHeaterMessage(x,$("#stateBig"),$("#last"),$("#run"),selected);
- const other=view(1-selected);
+ const other=displayStatus(1-selected,view(1-selected));
  renderHeaterMessage(other,$("#otherState"),$("#otherLast"),$("#otherRun"),1-selected);
  let tx=x.tx&&x.tx.active;$("#tx").style.display=tx?"block":"none";$("#tx i").style.width=tx&&x.tx.leftMs?Math.max(3,100-(x.tx.leftMs/(S.config?.holdMs||3000))*100)+"%":"35%";
  $("#on").textContent=pairEnabled?"Включить оба":"Включить";
@@ -1129,7 +1149,6 @@ for(const node of secondLcd.querySelectorAll("[id]"))node.id="second-"+node.id;
 for(const node of secondLcd.querySelectorAll('[fill^="url(#"]')){
  node.setAttribute("fill",node.getAttribute("fill").replace("url(#","url(#second-"));
 }
-secondLcd.querySelector(".lcd-pump").hidden=false;
 secondLcd.classList.add("second-lcd");
 secondLcd.setAttribute("aria-hidden","true");
 firstLcd.after(secondLcd);
@@ -1139,6 +1158,7 @@ powerPlaceholder.textContent="—";
 powerPlaceholder.setAttribute("aria-label","Уровень мощности неизвестен");
 $("#second-lbars").append(powerPlaceholder);
 function renderLcd(x,index){
+ x=displayStatus(index,x);
  const prefix=index===0?"":"second-";
  const field=id=>document.getElementById(prefix+id);
  const banner=field("lbanner");
@@ -1158,7 +1178,6 @@ function renderLcd(x,index){
  field("dlph").textContent=f2(f.lph,2);
  field("dleft").textContent=Number.isFinite(f.leftL)?f2(f.leftL,1):(pairEnabled||index===1?"—":"--.-");
  let p=x.panel||{},h=x.heater||{},live=p.wireValid??(h.source==="wire"),st=live?p.state:null;
- if(index===1)field("lpump").textContent=live&&Number.isFinite(p.pumpHz)?f2(p.pumpHz,2)+" Гц":"—";
  renderTankCaption(field("dlefth"),field("dtanktime"),index,x,live);
  const on=live?(st===1||st===3):!!h.on;
  field("lcd").classList.toggle("off",live&&st===5);
@@ -1294,6 +1313,8 @@ function available(index){return !!view(index).heater && !!devices[index].status
 function canCommand(index,command){
  if(!available(index))return false;
  const x=view(index), p=x.panel||{};
+ // A level press changes the ESP target and can be accepted during a previous transmission.
+ if(index===1 && (command==="up"||command==="down"))return freshMode(p);
  if(x.tx?.active)return false;
  if(index===0)return command!=="on" || p.state!==4;
  if(!p.wireValid)return false;
@@ -1353,6 +1374,7 @@ function acceptStatus(index,data){
  return true;
 }
 function invalidate(index){
+ if(index===1)++blueLevelGeneration;
  if(index===0)firstRateWindow=null;
  if(pairAction){
   cancelPairAction();
@@ -1511,7 +1533,7 @@ function targetView(){
  const actual=enabled[0]&&enabled[1]?"both":enabled[0]?"1":enabled[1]?"2":team;
  const primary=targets[actual==="2"?1:0]||targets.find(Boolean)||{};
  return {on:enabled.some(Boolean),team:actual,t:primary.t,
-  heaters:targets.map((target,i)=>target?{...target,phase:view(i).panel?.stateName}:null)};
+  heaters:targets.map((target,i)=>target?{...target,phase:displayStatus(i,view(i)).panel?.stateName}:null)};
 }
 async function updateTarget(which,on,temperature,previous=targetView()){
  if(targetBusy)return;
@@ -1544,18 +1566,33 @@ function setTarget(el){
  if(!el.checkValidity()||!Number.isFinite(el.valueAsNumber)){repaint();return}
  const t=targetView();updateTarget(t.team,t.on,el.valueAsNumber,t);
 }
+let blueLevelRequests=Promise.resolve(), blueLevelGeneration=0;
 async function commandDevice(index,command){
  if(!canCommand(index,command))throw Error("Фен "+(index+1)+": команда сейчас недоступна");
- await deviceApi(index,"/api/cmd?c="+command,{method:"POST"});
+ const send=()=>deviceApi(index,"/api/cmd?c="+command,{method:"POST"});
+ if(index===1 && (command==="up"||command==="down")){
+  const generation=blueLevelGeneration;
+  // Preserve tap order without filling the ESP MQTT receive queue.
+  const next=blueLevelRequests.then(()=>{
+   if(generation!==blueLevelGeneration)return;
+   if(!canCommand(index,command))throw Error("Нет свежей ступени фена 2");
+   return send();
+  });
+  blueLevelRequests=next.catch(()=>{if(generation===blueLevelGeneration)++blueLevelGeneration});
+  await next;
+ }else{
+  if(index===1)++blueLevelGeneration;
+  await send();
+ }
  refreshDevice(index);
 }
 function pairPanel(i){return view(i).panel||{}}
 function pairMayStop(i,p){return canCommand(i,"off")&&(!p.wireValid||(p.state!==4&&p.state!==5))}
 async function pairPower(i,command){await commandDevice(i,command)}
-async function pairSetLevel(i,level){
+async function pairSetLevel(i,level,force=false){
  const x=view(i),p=x.panel;
  if(!p?.wireValid||!p.modeFresh)throw Error("нет свежей ступени");
- if(p.mode===level&&(x.heater.targetMode==null||x.heater.targetMode===level))return "уже "+formatMode(level);
+ if(!force&&p.mode===level&&(x.heater.targetMode==null||x.heater.targetMode===level))return "уже "+formatMode(level);
  if(x.heater.absoluteMode){
   await deviceApi(i,"/api/mode?level="+level,{method:"POST"});
  }else if(i===0&&REMOTE&&MQ?.connected&&available(i)){
@@ -1576,7 +1613,7 @@ function pollPair(){
  lastPairPoll=Date.now();
  for(const i of [0,1])refreshDevice(i);
 }
-let pairEnabled=false, pairAction="", pairGeneration=0;
+let pairEnabled=false, pairAction="", pairGeneration=0, pairModeTarget=null;
 try{pairEnabled=localStorage.getItem("garage-heater.linked-manual")==="on"}catch{}
 const indices=[0,1];
 function running(state){return state===1||state===3}
@@ -1588,10 +1625,11 @@ function referenceIndex(panels,selectedIndex){
 function pairReady(command,selectedIndex){
  const panels=indices.map(pairPanel);
  if(command==="off")return pairAction!=="off"&&panels.some((p,i)=>pairMayStop(i,p));
- if(pairAction)return false;
+ if(pairAction && !(pairAction==="level"&&(command==="up"||command==="down")))return false;
  if(command==="on")return panels.every((p,i)=>p.wireValid&&(running(p.state)||(p.state===5&&pairCanStart(i))))&&panels.some(p=>p.state===5);
  if(!panels.every(freshMode))return false;
- const mode=panels[referenceIndex(panels,selectedIndex)].mode;
+ const leader=referenceIndex(panels,selectedIndex);
+ const mode=pairModeTarget??view(leader).heater.targetMode??panels[leader].mode;
  if(command==="up")return mode<10;
  if(command==="down")return mode>1;
  return false;
@@ -1600,7 +1638,7 @@ function rememberPair(enabled){
  try{localStorage.setItem("garage-heater.linked-manual",enabled?"on":"off")}catch{}
 }
 function cancelPairAction(){
- ++pairGeneration;
+ ++pairGeneration;pairModeTarget=null;
  if(pairAction==="link"){pairEnabled=false;rememberPair(false)}
  pairAction="";
 }
@@ -1655,9 +1693,15 @@ async function sendPair(command,selectedIndex=homeHeater()){
   }
   pairEnabled=true;
  }else if(!pairEnabled||!pairReady(command,selectedIndex))return;
+ const changeLevel=command==="up"||command==="down";
+ if(changeLevel){
+  const leader=referenceIndex(panels,selectedIndex);
+  pairModeTarget=(pairModeTarget??view(leader).heater.targetMode??panels[leader].mode)+(command==="up"?1:-1);
+  if(pairAction==="level"){updatePairScreen();return}
+ }else{pairModeTarget=null;++blueLevelGeneration}
  const replacingLink=pairAction==="link";
  const id=++pairGeneration;
- pairAction=command;
+ pairAction=changeLevel?"level":command;
  updatePairScreen();
  try{
   if(link){
@@ -1694,10 +1738,13 @@ async function sendPair(command,selectedIndex=homeHeater()){
     if(id===pairGeneration)toast("Оба фена включены");
    }
   }else{
-   const mode=panels[referenceIndex(panels,selectedIndex)].mode;
-   const target=mode+(command==="up"?1:-1);
-   await alignModes(target,id);
-   if(id===pairGeneration)toast("Оба фена · "+formatMode(target));
+   while(id===pairGeneration){
+    const target=pairModeTarget;
+    await changeBoth(i=>pairSetLevel(i,target,true));
+    await waitPair(id,current=>target!==pairModeTarget ||
+     current.every((p,i)=>freshMode(p)&&p.mode===target&&pairTargetSettled(i,target)));
+    if(target===pairModeTarget){toast("Оба фена · "+formatMode(target));break}
+   }
   }
  }catch(error){
   if(id===pairGeneration){
@@ -1705,7 +1752,7 @@ async function sendPair(command,selectedIndex=homeHeater()){
    toast(error.message);
   }
  }finally{
-  if(id===pairGeneration){if(replacingLink){pairEnabled=false;rememberPair(false)}pairAction="";updatePairScreen()}
+  if(id===pairGeneration){pairModeTarget=null;if(replacingLink){pairEnabled=false;rememberPair(false)}pairAction="";updatePairScreen()}
  }
 }
 $("#pair-toggle").onclick=()=>{
