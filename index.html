@@ -910,7 +910,7 @@ function mqCfg(){try{return JSON.parse(localStorage.getItem("ghMqtt")||"null")}c
 
 const topics=["garage/heater","garage/heater2"];
 const devices=topics.map(()=>({status:null,config:null,history:null,historyAt:0,seen:0,subscribed:false,online:null,loading:false}));
-let selected=REMOTE?0:1, MQ=null, team=selected, targetBusy=false;
+let selected=REMOTE?0:1, MQ=null, targetBusy=false;
 const requests=new Map();
 function connectionMessage(index){
  const device=devices[index];
@@ -1300,15 +1300,22 @@ async function cmd(action,both=paired){
   ids.forEach(i=>refreshDevice(i));repaint();
  }
 }
-let enabled=false,goal=15;
+let enabled=false,goal=15,team=REMOTE?null:1,teamPicked=false;
 function renderGoal(){
- const group=paired?2:team,ids=group===2?indices:[group],writers=paired?[0]:ids;
+ // Выбор в карточке управления не определяет, на каких ESP включено поддержание.
+ // Дожидаемся обеих плат. Ручной выбор оставляем до следующего открытия.
+ if(paired)teamPicked=false;
+ else if(REMOTE&&!teamPicked&&!targetBusy&&document.activeElement!==$("#tgtT")){
+  const a=view(0).target,b=view(1).target;
+  if(a&&b)team=a.on&&b.on?2:b.on?1:a.on?0:(team??0);
+ }
+ const group=paired?2:team,ids=group===2||group===null?indices:[group],writers=paired?[0]:ids;
  const targets=writers.map(i=>view(i).target);
- const ready=writers.every(i=>config(i)&&!!view(i).target&&(i===0||pairAvailable()))&&!targetBusy;
+ const ready=group!==null&&writers.every(i=>config(i)&&!!view(i).target&&(i===0||pairAvailable()))&&!targetBusy;
  enabled=targets.some(t=>t?.on);goal=targets.find(t=>t?.on)?.t??targets[0]?.t??15;
  switchState($("#tgtOn"),enabled);
  $("#tgtOn").disabled=$("#tgtT").disabled=!ready;
- if(document.activeElement!==$("#tgtT")&&!targetBusy)$("#tgtT").value=targets.some(t=>t&&t.t!==goal)?"":goal;
+ if(document.activeElement!==$("#tgtT")&&!targetBusy)$("#tgtT").value=group===null||targets.some(t=>t&&t.t!==goal)?"":goal;
  $$("#team button").forEach((b,i)=>{
   b.disabled=paired&&i!==2||!REMOTE&&i!==1||targetBusy;
   b.classList.toggle("active",i===group);b.setAttribute("aria-pressed",i===group);
@@ -1321,17 +1328,18 @@ function renderGoal(){
  $("#tgtSt").classList.toggle("on",enabled);
 }
 async function setGoal(toggle){
- if(targetBusy)return;
+ if(targetBusy||(!paired&&team===null))return;
  const input=$("#tgtT"),temp=input.valueAsNumber,ids=paired?[0]:team===2?indices:[team];
  if(!input.checkValidity()&&(!toggle||!enabled))return toast("Укажите общую цель от 5 до 30 °C");
  const patch=toggle?(enabled?{tgtOn:false}:{tgtOn:true,tgtT:temp}):{tgtT:temp};
+ if(!paired)teamPicked=true;
  targetBusy=true;renderGoal();
  try{await reportAll(ids,i=>saveConfig(i,patch))}
  catch(e){errorMessage(e)}finally{await Promise.all(ids.map(i=>refreshDevice(i,true)));targetBusy=false;renderGoal()}
 }
 function changeGoal(){setGoal(false)}
 function toggleTarget(){setGoal(true)}
-$$("#team button").forEach((b,i)=>b.onclick=()=>{if(!paired){team=i;renderGoal()}});
+$$("#team button").forEach((b,i)=>b.onclick=()=>{if(!paired){team=i;teamPicked=true;renderGoal()}});
 function stopReason(i){
  const h=view(i).heater;
  if(!h||heaters[i].phase!==5)return "";
@@ -1847,7 +1855,7 @@ setInterval(()=>{
 },1500);
 setInterval(()=>{if(!document.hidden){loadHistory(false);diagnose()}},6000);
 document.addEventListener("visibilitychange",()=>{
- if(document.hidden){cancelModes();generation++;busy=false;cancelHolds();return}
+ if(document.hidden){teamPicked=false;cancelModes();generation++;busy=false;cancelHolds();return}
  repaint();indices.forEach(i=>refreshDevice(i,true));
 });
 boot();
