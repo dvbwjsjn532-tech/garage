@@ -1079,6 +1079,7 @@ function repaint(){
    runS:h.runS,rssi:x.wifi?.rssi,pump:f.pumpHz,lph:f.lph,session:f.sessionL,today:f.todayL,total:f.totalL,
    left:isN(f.leftL)?Math.min(a.tank,f.leftL):null});
  }
+ previewModes();
  if(indices.some(i=>before[i]!==heaters[i].phase))cancelHolds();
  const room=indices.map(view).find(x=>x.sensorFresh&&isN(x.t))||{};
  S.status={t:room.t,h:room.h,p:room.p,heater:{on:heaters.some(h=>h.on)}};
@@ -1133,20 +1134,100 @@ const aligned=()=>linkReady()&&heaters.every(h=>h.targetMode==null)&&view(1).hea
  heaters[1].mode===modeFor(heaters[1],heaters[0].mode);
 const canStart=i=>free(i)&&heaters[i].phase===5&&(!i||pairAvailable());
 const canStop=i=>available(i)&&(heaters[i].on||!heaters[i].known);
+// Один незавершённый запрос на канал. Приём нажатий не зависит от скорости панели.
+const modeJobs=new Set();
+const modeWritable=i=>{
+ const h=heaters[i], x=view(i);
+ return available(i)&&h.mode!=null&&[1,3,5].includes(h.phase)&&
+  (free(i)||["up","down"].includes(x.heater.last))&&(!i||pairAvailable());
+};
+const modeAllowed=ids=>!busy&&!pairBusy&&!document.hidden&&ids.every(modeWritable)&&
+ (!paired||ids.length===2&&view(1).heater.leaderFresh);
+const sameScope=(job,ids)=>job.ids.length===ids.length&&job.ids[0]===ids[0];
+const overlaps=(job,ids)=>job.ids.some(i=>ids.includes(i));
+const modePending=ids=>[...modeJobs].some(j=>overlaps(j,ids));
+function cancelModes(ids=indices){
+ for(const j of modeJobs)if(overlaps(j,ids))modeJobs.delete(j);
+}
+function jobReady(j){
+ return modeJobs.has(j)&&j.paired===paired&&modeAllowed(j.ids)&&
+  j.ids.every(i=>j.epochs[i]===(devices[i].epoch||0)&&j.running[i]===heaters[i].on);
+}
+// Данные с провода всегда остаются в mode. Только правая часть стрелки локальная.
+function previewModes(){
+ for(const j of modeJobs){
+  if(!jobReady(j)){modeJobs.delete(j);continue}
+  for(const i of j.ids){
+   const h=heaters[i], goal=i===j.ids[0]?j.goal:modeFor(h,j.goal);
+   h.targetMode=h.mode===goal?null:goal;
+  }
+ }
+}
+function adjustMode(action,ids){
+ if(!modeAllowed(ids))return;
+ let j=[...modeJobs].find(job=>overlaps(job,ids));
+ if(j&&!sameScope(j,ids))return;
+ const driver=heaters[ids[0]], base=j?.goal??requested(driver);
+ const goal=base+(action==="up"?1:-1);
+ if(goal<1||goal>driver.maxMode)return;
+ if(!j){
+  j={ids,paired,goal,sent:base,epochs:devices.map(d=>d.epoch||0),running:heaters.map(h=>h.on)};
+  modeJobs.add(j);
+ }
+ j.goal=goal;j.reads=0;
+ repaint();
+ if(!j.sending)sendModes(j);
+}
+async function sendModes(j){
+ j.sending=true;
+ const i=j.ids[0];
+ try{
+  while(jobReady(j)){
+   while(j.sent!==j.goal&&jobReady(j)){
+    // Фен 1 принимает последовательные относительные команды. Фен 2 — сразу новую цель.
+    const delta=Math.sign(j.goal-j.sent), next=i===0?j.sent+delta:j.goal;
+    if(i===0)await post(0,"/api/cmd?c="+(delta>0?"up":"down"));
+    else await post(1,"/api/mode?level="+next);
+    j.sent=next;
+   }
+   if(!jobReady(j))break;
+   if(j.ids.length===2&&!j.paired&&j.sentPair!==j.sent){
+    await post(1,"/api/mode?level="+modeFor(heaters[1],j.sent));
+    j.sentPair=j.sent;
+    if(j.goal!==j.sent)continue;
+   }
+   if(!jobReady(j))break;
+   // Не ждём достижения ступени, достаточно подтверждения цели от ESP.
+   const ok=await refreshDevice(i,true);
+   if(!jobReady(j))break;
+   if(j.sent!==j.goal)continue;
+   const x=view(i);
+   if(ok&&(x.heater.targetMode===j.sent||x.panel.mode===j.sent))break;
+   if((j.reads=(j.reads||0)+1)>=4)throw Error("Плата не подтвердила выбранный режим");
+   await delay(250);
+  }
+ }catch(e){if(modeJobs.has(j))errorMessage(e)}
+ finally{
+  if(modeJobs.delete(j)){
+   repaint();
+   j.ids.forEach(k=>refreshDevice(k));
+  }
+ }
+}
 function guardButtons(){
  const canPower=(both,start)=>{
   const ids=both?indices:[selected];
   if(!start)return ids.some(canStop);
-  return !busy&&!pairBusy&&ids.every(i=>heaters[i].on||canStart(i))&&ids.some(canStart)&&(!paired||aligned());
+  return !modePending(ids)&&!busy&&!pairBusy&&ids.every(i=>heaters[i].on||canStart(i))&&ids.some(canStart)&&(!paired||aligned());
  };
  $("#on").disabled=!canPower(paired,true);$("#off").disabled=!canPower(paired,false);
  $("#ppow").disabled=!canPower(displayBoth(),!dispOn);
  for(const [both,up,down] of [[paired,"homeUp","homeDown"],[displayBoth(),"pup","pdown"]]){
   const ids=both?indices:[selected];
-  const lock=busy||pairBusy||!ids.every(hasMode)||(ids.includes(1)&&!pairAvailable())||(paired&&!linkReady());
+  const lock=!modeAllowed(ids)||[...modeJobs].some(j=>overlaps(j,ids)&&!sameScope(j,ids));
   for(const key of [up,down])$("#"+key).disabled||=lock;
  }
- $("#pair-toggle").disabled=pairBusy||busy||!(paired?pairAvailable():linkReady());
+ $("#pair-toggle").disabled=pairBusy||busy||modeJobs.size>0||!(paired?pairAvailable():linkReady());
  $("#pairMain button").disabled=$("#pair-toggle").disabled;
  $("#refillBtn").disabled=!available(selected)||busy;
 }
@@ -1160,7 +1241,7 @@ async function reportAll(ids,fn){
  if(errors.length)throw Error(errors.join(" / "));
 }
 async function changePairMode(){
- if(busy||pairBusy)return;
+ if(busy||pairBusy||modeJobs.size)return;
  const enable=!paired,token=++generation;
  const prev=heaters.map(h=>h.on),initial=heaters[0].mode;
  pairBusy=true;cancelHolds();repaint();
@@ -1191,7 +1272,10 @@ async function changePairMode(){
  finally{pairBusy=false;indices.forEach(i=>refreshDevice(i));repaint()}
 }
 async function cmd(action,both=paired){
- const ids=both?[0,1]:[selected],stop=action==="off",power=action==="on"||stop;
+ const ids=both?[0,1]:[selected],stop=action==="off";
+ if(action==="up"||action==="down")return adjustMode(action,ids);
+ if(!stop&&(action!=="on"||modePending(ids)))return;
+ if(stop)cancelModes(ids);
  if(!stop&&(busy||pairBusy))return;
  if(!REMOTE&&both&&!stop)return toast("Совместный запуск доступен в приложении для двух фенов");
  const token=++generation,wasPaired=paired;
@@ -1202,22 +1286,14 @@ async function cmd(action,both=paired){
    await reportAll(targets,i=>post(i,"/api/cmd?c=off"));
    if(ids.some(i=>!available(i)))throw Error("Не все фены на связи. Проверьте остановку каждого.");
    if(!targets.length)throw Error("Нет доступной команды остановки");
-  }else if(power){
+  }else{
    const idle=ids.filter(canStart);
    await fresh(ids);
    if(!idle.length||document.hidden||token!==generation||paired!==wasPaired||!idle.every(canStart)||
       !ids.every(i=>idle.includes(i)||heaters[i].on)||paired&&!aligned())throw Error("Запуск отменён. Проверьте состояние.");
    await reportAll(idle,i=>post(i,"/api/cmd?c=on"));
-  }else{
-   if(!ids.every(hasMode)||ids.includes(1)&&!pairAvailable()||paired&&!linkReady())throw Error("Нет свежих данных о мощности");
-   const driver=heaters[ids[0]],level=requested(driver)+(action==="up"?1:-1);
-   if(level<1||level>driver.maxMode)return;
-   // Ведущий получает ровно одно нажатие. Вторая плата в паре следует подтверждённому режиму.
-   if(ids[0]===0)await post(0,"/api/cmd?c="+action);
-   if(ids.includes(1)&&!wasPaired&&token===generation&&!paired)
-    await post(1,"/api/mode?level="+(both?modeFor(heaters[1],level):level));
   }
-  if(power)toast("Команда отправлена. Жду подтверждения.");
+  toast("Команда отправлена. Жду подтверждения.");
  }catch(e){errorMessage(e)}
  finally{
   if(token===generation)busy=false;
@@ -1771,7 +1847,7 @@ setInterval(()=>{
 },1500);
 setInterval(()=>{if(!document.hidden){loadHistory(false);diagnose()}},6000);
 document.addEventListener("visibilitychange",()=>{
- if(document.hidden){generation++;busy=false;cancelHolds();return}
+ if(document.hidden){cancelModes();generation++;busy=false;cancelHolds();return}
  repaint();indices.forEach(i=>refreshDevice(i,true));
 });
 boot();
