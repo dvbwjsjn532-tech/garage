@@ -481,6 +481,10 @@ function readBlueVoltage(d){
     (b.slice(0,29).reduce((a,v)=>a+v,0)&255)!==b[29])return null;
  return (b[10]*256+b[11])/100;
 }
+// Only extra, automatic reads wait for a stable session. No cached control state.
+function allowExtraRead(index){
+ return !REMOTE || (!document.hidden && Date.now()>=(devices[index].resumeReadsAt||0));
+}
 function newVoltageCache(){return {frame:0,expires:0,next:0,pending:false,value:null}}
 let blueVoltage=newVoltageCache();
 function blueVoltageForDisplay(x){
@@ -488,7 +492,7 @@ function blueVoltageForDisplay(x){
  if(!p?.wireValid || Number.isFinite(p.voltage))return x;
  const visible=($("#display").classList.contains("active")&&(displayHeater===1||pairEnabled))||
   ($("#home").classList.contains("active")&&(selected===1||pairEnabled));
- if(!visible)return x;
+ if(!visible||!allowExtraRead(1))return x;
  const cache=blueVoltage,now=Date.now();
  if(!cache.pending && now>=cache.next){
   cache.pending=true;cache.next=now+1800;
@@ -575,13 +579,16 @@ async function cmd(command,button){
  }catch(error){toast(error.message);}
 }
 async function history(){
- const index=selected;
- if(!available(index))return;
+ const index=selected, d=devices[index];
+ if(!available(index)||!allowExtraRead(index)||d.historyPending)return;
+ d.historyPending=true;
+ d.retryHistoryAt=Date.now()+15000;
  try{const data=await deviceApi(index,"/api/history?n=1440");
  if(!available(index))return;
  devices[index].history=data;devices[index].historyAt=Date.now();
  if(index!==selected)return;
  S.hist=data;draw();if(ST.open&&!PER[ST.per].long&&ST.cur<0)stRender()}catch(e){}
+ finally{d.historyPending=false}
 }
 function draw(){let c=$("#chart"),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;let q=c.getContext("2d");q.scale(d,d);let w=r.width,h=r.height,H=S.hist;if(!H)return;let count=Math.min(H.t.length,S.hours*60),a=H.t.slice(-count),b=H.h.slice(-count),pad=8;
  q.strokeStyle="#2b3037";q.lineWidth=1;for(let i=1;i<4;i++){q.beginPath();q.moveTo(0,h*i/4);q.lineTo(w,h*i/4);q.stroke()}
@@ -999,7 +1006,7 @@ async function diag(){
  if(diagnosticsPending)return;
  diagnosticsPending=true;
  try{await Promise.all([0,1].map(async index=>{
- if(!available(index)){$("#pdiag-"+index).textContent="Нет связи с ESP";$("#plog-"+index).textContent="—";return}
+ if(!available(index)||!allowExtraRead(index)){$("#pdiag-"+index).textContent=available(index)?"Ожидаю устойчивой связи":"Нет связи с ESP";$("#plog-"+index).textContent="—";return}
  try{let p=await deviceApi(index,"/api/panel");
   let rows=[["Состояние",p.stage],["Протокол",p.proto],["Пин","GPIO"+p.pin],["Замеров",p.measCount],["Фронтов за 5 с",p.edges],["Помех (короче 15 мкс)",p.glitches],
    ["Самый короткий импульс",p.minPulseUs+" мкс"],["Уровень в покое",p.idle],["Принято байт",p.bytes],["Правильных кадров",p.frames]];
@@ -1406,8 +1413,12 @@ function acceptStatus(index,data){
  if(data.fuel.leftL>tankLitres[index])data.fuel.leftL=tankLitres[index];
  d.status=index===1?normalizeBluePhase(data):data;d.seen=Date.now();d.online=true;
  if(index===0)observeFirstFuel(data,d.seen);
- if(first && index===selected)history();
- if(!d.config&&!d.loading)loadConfig(index);
+ if(allowExtraRead(index)){
+  if(index===selected && (first || (REMOTE && !d.history)) && (!REMOTE || d.seen>=(d.retryHistoryAt||0)))history();
+  if(!d.config&&!d.loading && (!REMOTE || d.seen>=(d.retryConfigAt||0))){
+   d.retryConfigAt=d.seen+10000;loadConfig(index);
+  }
+ }
  repaint();
  return true;
 }
@@ -1420,6 +1431,7 @@ function invalidate(index){
   toast(message);
  }
  const d=devices[index];d.status=null;d.seen=0;d.config=null;d.history=null;d.online=false;
+ if(REMOTE)d.resumeReadsAt=Date.now()+5000;
  if(index===commonIndex)S.config=null;
  for(const req of [...requests.values()])if(req.index===index)req.finish(Error("Связь с ESP прервана"));
  repaint();
@@ -1488,7 +1500,7 @@ async function mqConnect(){
   topics.forEach((root,i)=>client.subscribe(["/online","/status","/resp"].map(s=>root+s),(err,grants)=>{
    if(MQ!==client||!client.connected)return;
    devices[i].subscribed=!err && grants?.length===3 && grants.every(g=>g.qos<128);
-   if(devices[i].subscribed)refreshDevice(i);
+   if(devices[i].subscribed){if(allowExtraRead(i))refreshDevice(i)}
    else {devices[i].linkError="Брокер не разрешил подписку";invalidate(i);toast("Фен "+(i+1)+": "+devices[i].linkError)}
   }));
  });
@@ -1554,7 +1566,7 @@ async function refreshDevice(index){
  catch(e){if(!available(index)&&devices[index].status){devices[index].status=null;devices[index].config=null}}
  finally{polling[index]=false;repaint()}
 }
-function refresh(){for(let i=0;i<2;i++)if(!REMOTE||!available(i))refreshDevice(i);repaint()}
+function refresh(){for(let i=0;i<2;i++)if(!REMOTE||(!available(i)&&allowExtraRead(i)))refreshDevice(i);repaint()}
 async function boot(){
  if(REMOTE){if(!MQ)await mqConnect();refresh();return}
  try{
